@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 8" preserveAspectRatio="none">
+  <!-- double rule under section titles -->
+  <path d="M1 2.2C80 1.5 160 2.8 240 2.1S350 1.6 399 2.5" fill="none" stroke="#2a231b" stroke-opacity=".75" stroke-width="1.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+  <path d="M3 6.1C90 5.6 170 6.6 250 5.9S360 5.6 397 6.3" fill="none" stroke="#2a231b" stroke-opacity=".5" stroke-width=".8" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+</svg>

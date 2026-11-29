@@ -2,6 +2,26 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.10.0 - 2026-11-29
+
+### Changed
+
+- Restyled the interface in the pen-and-ink look of the Inkwell app: hand-drawn outlines on panels, cards, buttons, and dialogs; EB Garamond page titles and headings; Newsreader body text; Courier Prime for paths, hashes, and timings; and a ruled title strip with a double pen rule.
+- The sidebar is now a contents page with a red double margin. The open page is underlined with a pen stroke, and the tools card at the bottom matches Inkwell's model card.
+- Fields are drawn as written lines, choices and queue tabs underline the selected option, check boxes use a hand-written tick, and status pills are rubber stamps.
+- Primary buttons are a full ink wash. Secondary buttons wash in from the left on hover. Progress bars use pen hatching.
+- The Overview card, transcript previews, and the hash and metadata results read as ruled notebook and ledger pages.
+
+### Fixed
+
+- Raised every font size below 10.5px. Settings, Studio, update, and queue details were rendering at 6-9px.
+- The window-control strip now matches the title bar colour. It was still using the pre-1.9.0 background.
+- Studio panel headings truncate long names with an ellipsis again.
+
+### Added
+
+- Bundled EB Garamond, Newsreader, Courier Prime, and Caveat (SIL OFL 1.1) in `src/renderer/fonts/` with their licences. No fonts are loaded from the internet.
+
 ## 1.9.0 - 2026-11-29
 
 ### Changed

@@ -46,16 +46,16 @@ Everything runs on your PC. FFmpeg, FFprobe, yt-dlp, Deno, 7-Zip, and whisper.cp
 - Smart drag-and-drop anywhere in the window with file-type detection and a confirm-first compatible-tool chooser
 - Microphone dictation with an in-app recording timer and transcript preview
 - GitHub Releases update discovery with SHA-256 verification, an in-app availability and ready-to-install warning, plus an offline installer fallback
-- Paper-style interface with textured sheets, serif headings, ruled notebook lines, and stacked-page shadows
+- Pen-and-ink paper interface shared with Inkwell: hand-drawn outlines, EB Garamond headings, ruled notebook pages, ink-wash buttons, and stamped status labels, with bundled fonts so it stays fully offline
 - Choose an output folder for every batch
 
 ## Installation
 
-Download the newest `OmniForge-Setup-1.9.0.exe` from [GitHub Releases](https://github.com/gerg182/OmniForge/releases/latest), then verify it before running:
+Download the newest `OmniForge-Setup-1.10.0.exe` from [GitHub Releases](https://github.com/gerg182/OmniForge/releases/latest), then verify it before running:
 
 ```powershell
-Get-FileHash .\OmniForge-Setup-1.9.0.exe -Algorithm SHA256
-Get-Content .\OmniForge-Setup-1.9.0.exe.sha256
+Get-FileHash .\OmniForge-Setup-1.10.0.exe -Algorithm SHA256
+Get-Content .\OmniForge-Setup-1.10.0.exe.sha256
 ```
 
 The hashes must match. The current installer is unsigned, so Windows SmartScreen may warn. Only continue when the installer came from this repository and its SHA-256 matches. OmniForge requires Windows 10/11 x64 and installs per user; administrator access is not required.
@@ -88,7 +88,7 @@ Build the Windows installer:
 npm run dist
 ```
 
-The installer and its `OmniForge-Setup-1.9.0.exe.sha256` sidecar are written to `dist/`. After `npm run dist`, `npm run smoke:packaged` verifies the unpacked app starts correctly. Release builds are produced and published by the tag-driven GitHub Actions workflow after the version is synchronized in `package.json`, `package-lock.json`, this README, and `CHANGELOG.md`.
+The installer and its `OmniForge-Setup-1.10.0.exe.sha256` sidecar are written to `dist/`. After `npm run dist`, `npm run smoke:packaged` verifies the unpacked app starts correctly. Release builds are produced and published by the tag-driven GitHub Actions workflow after the version is synchronized in `package.json`, `package-lock.json`, this README, and `CHANGELOG.md`.
 
 ## Clip from Transcript
 
@@ -153,7 +153,7 @@ OmniForge is released under the [MIT License](LICENSE). Bundled third-party tool
 
 OmniForge has been developed with substantial AI development assistance:
 
-- [Anthropic Claude Code](https://claude.com/claude-code) contributed the interface refresh, paper theme, app icon, the Add Audio tool, tests, and release work.
+- [Anthropic Claude Code](https://claude.com/claude-code) contributed the interface refresh, paper and ink themes, app icon, the Add Audio tool, tests, and release work.
 - [OpenAI Codex](https://openai.com/codex/), OpenAI's AI coding agent, provided additional repository and release assistance.
 - DeepSeek V4.1 Flash 1017 was the primary AI model used across the project's development.
 

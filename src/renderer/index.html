@@ -8,12 +8,37 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <!-- pen-and-ink filters, referenced from styles.css as url(#ink-...) -->
+  <svg class="ink-defs" aria-hidden="true" focusable="false" width="0" height="0">
+    <filter id="ink-rough" x="-4%" y="-8%" width="108%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="0.5"/>
+    </filter>
+    <filter id="ink-rough-2" x="-4%" y="-8%" width="108%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="17" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.8" xChannelSelector="G" yChannelSelector="R"/>
+      <feGaussianBlur stdDeviation="0.35"/>
+    </filter>
+    <filter id="ink-wash" x="-6%" y="-14%" width="112%" height="128%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035 0.06" numOctaves="2" seed="9" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="ink-fine" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.18" numOctaves="1" seed="2" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="ink-blot" x="-30%" y="-30%" width="160%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.4" numOctaves="1" seed="5" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">
         <img class="brand-mark" src="../../assets/icon.svg" alt="" aria-hidden="true">
         <div>
-          <div class="brand-name">OMNIFORGE</div>
+          <div class="brand-name">OmniForge</div>
           <div class="brand-tagline">file &amp; media workbench</div>
         </div>
       </div>

@@ -163,12 +163,12 @@ function createWindow() {
     height: 900,
     minWidth: 1100,
     minHeight: 720,
-    backgroundColor: '#f4efe4',
+    backgroundColor: '#efe7d4',
     title: 'OmniForge',
     titleBarStyle: 'hidden',
     titleBarOverlay: {
-      color: '#f4efe4',
-      symbolColor: '#211e19',
+      color: '#ebe2cd',
+      symbolColor: '#1d1a16',
       height: 42
     },
     icon: fs.existsSync(iconPath) ? iconPath : undefined,

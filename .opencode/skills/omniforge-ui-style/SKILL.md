@@ -1,62 +1,76 @@
 ---
 name: OmniForge Interface Style
-description: Use when building or changing OmniForge's Electron UI, adding a view, panel, control, icon, or copy so it matches the warm paper theme and the renderer's vanilla-JS conventions.
+description: Use when building or changing OmniForge's Electron UI, adding a view, panel, control, icon, or copy so it matches the pen-and-ink paper theme shared with Inkwell and the renderer's vanilla-JS conventions.
 ---
 
 # OmniForge interface style
 
-OmniForge is a local-first file and media workbench. The interface should feel
-like a well-kept paper desk: warm cream surfaces, ink-dark type, hairline rules,
-and one quiet accent per tool. It is not a marketing site and not a dashboard
-full of chrome.
+OmniForge is a local-first file and media workbench. It shares its look with
+the Inkwell app: pen and ink on cream paper. Surfaces are sheets with
+hand-drawn outlines, type is set like a printed notebook, and colour is used the
+way coloured ink would be. It is not a marketing site and not a dashboard full
+of chrome.
 
 Read `AGENTS.md`, then `src/renderer/index.html`, `src/renderer/styles.css`, and
 the nearest existing view in `src/renderer/app.js` before editing.
 
 ## Design language
 
-- Warm paper palette. Every color comes from a CSS custom property; never
-  introduce a raw hex or `rgba()` value when a token fits.
-- Paper surfaces with 1px borders and `--paper-grain` texture. Depth comes
-  from the stacked-sheet `--shadow` and `--shadow-soft`, and floating dialogs
-  use `--shadow-lift`; no large blurs or dark backdrops.
-- Headings (page titles, panel and section headings, tool-card titles) use
-  `var(--serif)`; body copy and controls stay in `var(--font)`.
-- Ruled lines (`--rule`) and the red notebook margin (`--margin-rule`) are
-  reserved for the sidebar edge, the Overview card, tool cards, and
-  transcript previews. Do not spread them to every panel.
-- The page backdrop may use the existing soft radial washes and grain overlay.
-  Components stay flat; no decorative gradients, glows, or sheen on panels,
-  buttons, or cards.
-- Primary actions are ink-on-cream (`.primary-button`). Color is reserved for
-  tool icons, status pills, and small accent details.
-- Type is small and dense: 13px body, 11-13.5px panel headings, 10-11px helper
-  text. Use `var(--mono)` only for timestamps, hashes, technical values.
-- Radii are 3-8px (`--radius-xs` … `--radius-xl`); paper corners stay crisp. Nothing pill-shaped except
-  badges and counts.
-- Motion is minimal and never decorative. Entrance animations are disabled.
-  Honor `prefers-reduced-motion`.
+- Every colour comes from a CSS custom property; never introduce a raw hex or
+  `rgba()` value when a token fits.
+- Outlined surfaces (panels, cards, dialogs, buttons, drop zones, job cards)
+  keep a 1.5px transparent border and draw their edge on `::before` through
+  `filter: url(#ink-rough)`. Set `--edge`, `--edge-w`, or `--edge-style` to
+  change the line; never put the filter on an element that holds text. To give
+  a new surface an outline, add its selector to the shared outline lists in the
+  ink layer of `styles.css`. Elements with `overflow: hidden` need
+  `::before { inset: 0 }`. Do not add `position: relative` to a surface that is
+  already `position: fixed`.
+- The SVG filters (`ink-rough`, `ink-rough-2`, `ink-wash`, `ink-fine`,
+  `ink-blot`) live at the top of `index.html`. Hand-ruled lines, the pen
+  stroke, tick, flourish, grain, and wash art live in `src/renderer/ink/`.
+- Type: `var(--display)` (EB Garamond) for page titles, panel and section
+  headings, tool-card titles, and the wordmark; `var(--font)` (Newsreader) for
+  body text and controls; `var(--mono)` (Courier Prime) for paths, hashes,
+  timings, and kbd hints; `var(--hand)` (Caveat) only for a rare margin note.
+  Helper text and field labels are italic. The fonts are vendored in
+  `src/renderer/fonts/` with their OFL licences; never load fonts from a CDN.
+- Minimum text size is 10.5px; body text is 14px. Do not add smaller sizes.
+- Fields are written lines (`ink/rule.svg` underneath, `rule-bold.svg` on
+  focus), not boxes. Segmented choices and tabs underline the chosen option
+  with the pen stroke. The open sidebar page gets the same underline.
+- Primary actions are a full ink wash (`.primary-button`); secondary actions
+  are an ink outline that washes in from the left on hover.
+- Status pills and small badges are rubber stamps: Courier Prime capitals in a
+  double ink frame, slightly crooked. Set `--kc` for the stamp colour.
+- Ruled lines (`--rule`) and the red double margin (`--margin-rule`) belong to
+  the sidebar edge, the Overview card, ledgers, and transcripts.
+- Corners come from `--wob`, `--wob-btn`, `--wob-sm`, and `--blot` (the
+  `--radius-*` tokens alias them) so no two corners match.
+- Motion is small: pen strokes drawing in, washes flooding in. No entrance
+  animations. Honor `prefers-reduced-motion`.
+- The top bar is a solid `--chrome` strip. Keep it equal to the
+  `titleBarOverlay` colour in `src/main/index.js`.
 
 ## Tokens
 
 ```css
---bg #e8e0cf        --bg-soft #efe8d9    --panel #fcf9f1
---panel-raised #fffdf7                   --paper-on-ink #f8f3e7
---line #ddd2bd       --line-strong #c4b69c
---rule (faint blue ruled line)           --margin-rule (faint red margin)
---text #231f1a       --text-soft #3d372e  --muted #6a6252     --muted-2 #776e5e
---lime #231f1a       --lime-soft #3d372e  --mint #2e7650
---cyan #2f6b84       --blue #3b5f9e      --violet #6b5194
---danger #a23c36     --warning #8a641f   --success #2e7650
---radius-xs 3px      --radius-sm 4px     --radius-md 5px
---radius-lg 6px      --radius-xl 8px
---shadow / --shadow-soft (stacked-sheet) --shadow-lift (floating dialogs)
---paper-grain (SVG noise background-image for paper surfaces)
---font "Segoe UI Variable Text", ...     --serif "Iowan Old Style", "Palatino Linotype", ...
+--bg #efe7d4         --bg-soft #e9e0cb    --chrome #ebe2cd     --panel #faf5ea
+--panel-raised #fdf9f0                    --paper-on-ink #fdf9f0
+--wash (hover tint)  --line / --line-strong (pencil hairlines)
+--pencil             --ink #1d1a16        --ink-line (default pen outline)
+--rule (blue ruled line)  --margin-rule (red margin)  --highlight (yellow marker)
+--text #1d1a16       --text-soft #3b342b  --muted #6b6152      --muted-2 #7c715f  --faint #998e7a
+--lime / --lime-soft (aliases for ink)    --mint / --success #2e6b3a
+--cyan #26607a       --blue #1f4a86       --violet #5b3f8c
+--danger #a3291f     --red-ink #8e1d16    --warning #a0680e
+--wob --wob-btn --wob-sm --blot           --radius-xs ... --radius-xl
+--shadow / --shadow-soft / --shadow-lift
+--display EB Garamond   --font Newsreader   --mono Courier Prime   --hand Caveat
 ```
 
 `--lime` and `--lime-soft` are aliases for ink, not green. Use them for
-selected states, never as a highlight color.
+selected states, never as a highlight colour.
 
 ## Page structure
 
@@ -147,7 +161,7 @@ name when the meaning is close enough.
 
 ## Do not
 
-- Do not add a CSS framework, component library, web font, or dark theme.
+- Do not add a CSS framework, component library, remote web font, or dark theme.
 - Do not restyle the sidebar, top bar, queue drawer, or legal gate as part of a
   tool change.
 - Do not use raw colors, hard-coded pixel radii, or one-off shadows.

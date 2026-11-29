@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 6" preserveAspectRatio="none">
+  <!-- a hand-ruled line: slightly uneven, with a faint second pass of the pen -->
+  <path d="M1 3.3C70 2.6 140 3.8 210 3.1S330 2.4 399 3.5" fill="none" stroke="#2a231b" stroke-opacity=".5" stroke-width="1.1" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+  <path d="M30 3.6C110 3.1 190 3.4 260 2.9S350 3.1 380 3.3" fill="none" stroke="#2a231b" stroke-opacity=".18" stroke-width=".8" vector-effect="non-scaling-stroke"/>
+</svg>

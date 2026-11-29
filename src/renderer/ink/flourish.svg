@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 16">
+  <!-- small pen flourish, used sparingly as a mask -->
+  <g fill="none" stroke="#2a231b" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 8.4C18 8.6 28 4.2 40 5.1C48 5.7 51 10.6 46.6 11.6C42 12.6 40.6 6.4 49.5 5.2C55 4.5 57 7.6 60 8"/>
+    <path d="M117 7.6C102 7.4 92 11.8 80 10.9C72 10.3 69 5.4 73.4 4.4C78 3.4 79.4 9.6 70.5 10.8C65 11.5 63 8.4 60 8"/>
+  </g>
+  <path fill="#2a231b" d="M60 5.4L62.4 8 60 10.6 57.6 8Z"/>
+</svg>
