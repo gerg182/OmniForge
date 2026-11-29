@@ -17,8 +17,14 @@ the nearest existing view in `src/renderer/app.js` before editing.
 
 - Warm paper palette. Every color comes from a CSS custom property; never
   introduce a raw hex or `rgba()` value when a token fits.
-- Flat surfaces with 1px borders. Depth comes from `--shadow` and
-  `--shadow-soft`, not from large blurs or dark backdrops.
+- Paper surfaces with 1px borders and `--paper-grain` texture. Depth comes
+  from the stacked-sheet `--shadow` and `--shadow-soft`, and floating dialogs
+  use `--shadow-lift`; no large blurs or dark backdrops.
+- Headings (page titles, panel and section headings, tool-card titles) use
+  `var(--serif)`; body copy and controls stay in `var(--font)`.
+- Ruled lines (`--rule`) and the red notebook margin (`--margin-rule`) are
+  reserved for the sidebar edge, the Overview card, tool cards, and
+  transcript previews. Do not spread them to every panel.
 - The page backdrop may use the existing soft radial washes and grain overlay.
   Components stay flat; no decorative gradients, glows, or sheen on panels,
   buttons, or cards.
@@ -26,7 +32,7 @@ the nearest existing view in `src/renderer/app.js` before editing.
   tool icons, status pills, and small accent details.
 - Type is small and dense: 13px body, 11-13.5px panel headings, 10-11px helper
   text. Use `var(--mono)` only for timestamps, hashes, technical values.
-- Radii are 8-14px (`--radius-sm` … `--radius-xl`). Nothing pill-shaped except
+- Radii are 3-8px (`--radius-xs` … `--radius-xl`); paper corners stay crisp. Nothing pill-shaped except
   badges and counts.
 - Motion is minimal and never decorative. Entrance animations are disabled.
   Honor `prefers-reduced-motion`.
@@ -34,15 +40,19 @@ the nearest existing view in `src/renderer/app.js` before editing.
 ## Tokens
 
 ```css
---bg #f4efe4        --bg-soft #ece5d6    --panel #fbf8f1
---panel-raised #fffdf8                   --line #ddd3c1
---line-strong #c8bca6                    --text #211e19
---text-soft #3e382f  --muted #6d6658     --muted-2 #7b7364
---lime #211e19       --lime-soft #3e382f --mint #2e7650
+--bg #e8e0cf        --bg-soft #efe8d9    --panel #fcf9f1
+--panel-raised #fffdf7                   --paper-on-ink #f8f3e7
+--line #ddd2bd       --line-strong #c4b69c
+--rule (faint blue ruled line)           --margin-rule (faint red margin)
+--text #231f1a       --text-soft #3d372e  --muted #6a6252     --muted-2 #776e5e
+--lime #231f1a       --lime-soft #3d372e  --mint #2e7650
 --cyan #2f6b84       --blue #3b5f9e      --violet #6b5194
 --danger #a23c36     --warning #8a641f   --success #2e7650
---radius-sm 8px      --radius-md 10px    --radius-lg 12px
---radius-xl 14px     --font "Segoe UI Variable Display", ...
+--radius-xs 3px      --radius-sm 4px     --radius-md 5px
+--radius-lg 6px      --radius-xl 8px
+--shadow / --shadow-soft (stacked-sheet) --shadow-lift (floating dialogs)
+--paper-grain (SVG noise background-image for paper surfaces)
+--font "Segoe UI Variable Text", ...     --serif "Iowan Old Style", "Palatino Linotype", ...
 ```
 
 `--lime` and `--lime-soft` are aliases for ink, not green. Use them for

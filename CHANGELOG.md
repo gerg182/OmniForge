@@ -2,6 +2,14 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.9.0 - 2026-11-29
+
+### Changed
+
+- Restyled the interface as a paper workspace: textured paper sheets on a warm desk backdrop, serif headings, a red notebook margin on the sidebar and Overview card, index-card tool tiles, ruled lines in transcript previews, and stacked-page shadows on panels and dialogs.
+- Corners are now crisper, inputs read as recessed paper fields, and status pills look like stamped labels.
+- Replaced hard-coded corner radii and paper colors in the stylesheet with theme tokens.
+
 ## 1.8.5 - 2026-11-18
 
 ### Changed
