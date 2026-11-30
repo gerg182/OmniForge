@@ -1969,3 +1969,21 @@ kbd { font: 11px/16px var(--mono); border: 1px solid var(--line-strong); border-
 .command-search input:focus-visible, .studio-search-row input:focus-visible { outline: none; }
 .command-search:focus-within { background-image: url(ink/rule-bold.svg); }
 .dictation-panel::before { inset: 0; z-index: 5; }
+
+/* ---------- window controls: ink glyphs in the title strip, like Inkwell ---------- */
+.win-btns { position: fixed; top: 0; right: 0; z-index: 9000; display: flex; height: 42px; -webkit-app-region: no-drag; }
+.win-btn {
+  display: grid; place-items: center; width: 46px; height: 100%; padding: 0;
+  border: 0; background: transparent; color: var(--faint); cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.win-btn svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; filter: url(#ink-fine); }
+.win-btn:hover { background: var(--wash); color: var(--ink); }
+.win-btn:active { background: rgba(60, 40, 20, 0.12); }
+.win-btn.close:hover { background: var(--danger) url(ink/wash.svg); color: var(--panel-raised); }
+.win-btn.close:active { background-color: var(--red-ink); }
+.win-btn:focus-visible { outline-offset: -4px; }
+.win-glyph-restore, .window-maximized .win-glyph-max { display: none; }
+.window-maximized .win-glyph-restore { display: block; }
+/* grayed out further while the window is in the background */
+.window-blurred .win-btn:not(:hover) { color: color-mix(in srgb, var(--faint) 55%, transparent); }

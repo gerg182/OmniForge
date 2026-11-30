@@ -33,6 +33,18 @@
       <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
   </svg>
+  <div class="win-btns" id="window-controls">
+    <button class="win-btn" id="window-minimize" title="Minimize" aria-label="Minimize">
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2h8"/></svg>
+    </button>
+    <button class="win-btn" id="window-maximize" title="Maximize" aria-label="Maximize">
+      <svg class="win-glyph-max" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="0.6"/></svg>
+      <svg class="win-glyph-restore" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="3.8" width="6.2" height="6.2" rx="0.5"/><path d="M3.8 3.8V2.6c0-.3.3-.6.6-.6h5c.3 0 .6.3.6.6v5c0 .3-.3.6-.6.6H8.2"/></svg>
+    </button>
+    <button class="win-btn close" id="window-close" title="Close" aria-label="Close">
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.4 2.4 7.2 7.2M9.6 2.4l-7.2 7.2"/></svg>
+    </button>
+  </div>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">

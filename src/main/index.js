@@ -166,11 +166,6 @@ function createWindow() {
     backgroundColor: '#efe7d4',
     title: 'OmniForge',
     titleBarStyle: 'hidden',
-    titleBarOverlay: {
-      color: '#ebe2cd',
-      symbolColor: '#1d1a16',
-      height: 42
-    },
     icon: fs.existsSync(iconPath) ? iconPath : undefined,
     show: false,
     webPreferences: {
@@ -217,6 +212,11 @@ function createWindow() {
   mainWindow.webContents.on('will-navigate', (event, url) => {
     if (!url.startsWith('file://')) event.preventDefault();
   });
+  const sendWindowState = () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    send('window:state', { focused: mainWindow.isFocused(), maximized: mainWindow.isMaximized() });
+  };
+  for (const eventName of ['focus', 'blur', 'maximize', 'unmaximize']) mainWindow.on(eventName, sendWindowState);
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
@@ -467,6 +467,23 @@ function registerIpc() {
     const target = path.join(directory, `dictation-${stamp}.${extensionForMimeType(payload?.mimeType)}`);
     await fs.promises.writeFile(target, buffer);
     return { path: target, name: path.basename(target), size: buffer.length };
+  });
+
+  const senderWindow = (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    return win && win === mainWindow && !win.isDestroyed() ? win : null;
+  };
+  ipcMain.on('window:minimize', (event) => senderWindow(event)?.minimize());
+  ipcMain.on('window:toggle-maximize', (event) => {
+    const win = senderWindow(event);
+    if (!win) return;
+    if (win.isMaximized()) win.unmaximize();
+    else win.maximize();
+  });
+  ipcMain.on('window:close', (event) => senderWindow(event)?.close());
+  ipcMain.handle('window:state', (event) => {
+    const win = senderWindow(event);
+    return { focused: Boolean(win?.isFocused()), maximized: Boolean(win?.isMaximized()) };
   });
 
   ipcMain.handle('path:open', async (_event, targetPath) => {

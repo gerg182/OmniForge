@@ -41,6 +41,15 @@ contextBridge.exposeInMainWorld('omniforge', {
   saveDictationRecording: (bytes, mimeType) => ipcRenderer.invoke('dictation:save-recording', { bytes, mimeType }),
   openPath: (targetPath) => ipcRenderer.invoke('path:open', targetPath),
   revealPath: (targetPath) => ipcRenderer.invoke('path:reveal', targetPath),
+  minimizeWindow: () => ipcRenderer.send('window:minimize'),
+  toggleMaximizeWindow: () => ipcRenderer.send('window:toggle-maximize'),
+  closeWindow: () => ipcRenderer.send('window:close'),
+  getWindowState: () => ipcRenderer.invoke('window:state'),
+  onWindowState: (callback) => {
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on('window:state', listener);
+    return () => ipcRenderer.removeListener('window:state', listener);
+  },
   getPathForFile: (file) => {
     try { return webUtils.getPathForFile(file); } catch { return ''; }
   },

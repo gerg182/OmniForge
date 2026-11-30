@@ -4712,7 +4712,29 @@ function bindLegalGate() {
   $('#legal-gate-exit')?.addEventListener('click', () => window.close());
 }
 
+function applyWindowState(windowState = {}) {
+  document.body.classList.toggle('window-blurred', windowState.focused === false);
+  document.body.classList.toggle('window-maximized', Boolean(windowState.maximized));
+  const maximize = $('#window-maximize');
+  if (maximize) {
+    const label = windowState.maximized ? 'Restore' : 'Maximize';
+    maximize.title = label;
+    maximize.setAttribute('aria-label', label);
+  }
+}
+
+function bindWindowControls() {
+  const api = window.omniforge;
+  if (!api?.closeWindow) return;
+  $('#window-minimize')?.addEventListener('click', () => api.minimizeWindow());
+  $('#window-maximize')?.addEventListener('click', () => api.toggleMaximizeWindow());
+  $('#window-close')?.addEventListener('click', () => api.closeWindow());
+  api.onWindowState(applyWindowState);
+  api.getWindowState().then(applyWindowState).catch(() => {});
+}
+
 function bindEvents() {
+  bindWindowControls();
   document.addEventListener('click', (event) => {
     if (state.legalGateOpen && !event.target.closest('#legal-gate')) return;
     if (state.recipesPopoverOpen && !event.target.closest('#recipe-popover, #recipes-button')) closeRecipesPopover();
