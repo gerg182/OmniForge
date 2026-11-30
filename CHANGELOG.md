@@ -2,6 +2,13 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.10.1 - 2026-11-30
+
+### Changed
+
+- The minimize, maximize, and close buttons are now drawn in ink to match the rest of the window, replacing the standard Windows controls. They rest in a soft gray, fade further while OmniForge is in the background, and darken on hover; Close washes red, as in Inkwell.
+- The maximize button switches to a restore icon while the window is maximized.
+
 ## 1.10.0 - 2026-11-29
 
 ### Changed
