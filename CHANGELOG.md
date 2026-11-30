@@ -2,6 +2,13 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.10.3 - 2026-11-30
+
+### Changed
+
+- The update notice now sits in the top bar beside the legal warning, in the same style, instead of a banner under it. It shows the new version and a Review update link. Hover it for details.
+- While an update notice is showing, the legal warning shrinks to its icon and Legal details link. On narrow windows both notices show only their icon and a short link, and the page title is slightly smaller.
+
 ## 1.10.2 - 2026-11-30
 
 ### Fixed

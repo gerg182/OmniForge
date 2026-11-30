@@ -2435,17 +2435,14 @@ function updateUpdateWarning() {
   const version = state.updateInfo?.latest?.version || '';
   const ready = state.updateProgress?.phase === 'ready';
   const title = $('#update-warning-title');
-  const text = $('#update-warning-text');
   if (title) {
     title.textContent = ready
       ? `OmniForge ${version} is ready to install.`
       : version ? `OmniForge ${version} is available.` : 'An OmniForge update is available.';
   }
-  if (text) {
-    text.textContent = ready
-      ? 'The installer is downloaded and verified. Open App updates to install it.'
-      : 'A newer version is available. Open App updates to get it.';
-  }
+  warning.title = ready
+    ? 'The installer is downloaded and verified. Open App updates to install it.'
+    : 'A newer version is available. Open App updates to get it.';
 }
 
 function updateUpdateBadge() {

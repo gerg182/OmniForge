@@ -99,10 +99,17 @@
           <div class="eyebrow" id="page-eyebrow">Workspace</div>
           <h1 id="page-title">Overview</h1>
         </div>
-        <div class="topbar-legal" role="note" aria-label="Acceptable use warning" title="You are responsible for copyright, YouTube terms, privacy and consent, encryption/export, and data-destruction laws. Never bypass DRM or access controls, remove rights information you do not control, or destroy evidence.">
-          <span class="nav-icon" data-icon="alert"></span>
-          <span class="topbar-legal-text"><strong>Legal warning:</strong> <span class="topbar-legal-detail">use only files and media you have the right to process.</span></span>
-          <button class="topbar-legal-link" data-action="open-legal">Legal details</button>
+        <div class="topbar-notices">
+          <div class="topbar-notice update" id="update-warning" role="status" aria-live="polite" hidden>
+            <span class="nav-icon" data-icon="download"></span>
+            <span class="topbar-notice-text"><strong id="update-warning-title">An OmniForge update is available.</strong></span>
+            <button class="topbar-notice-link" data-action="open-update-settings"><span class="link-long">Review update</span><span class="link-short">Update</span></button>
+          </div>
+          <div class="topbar-notice legal" role="note" aria-label="Acceptable use warning" title="You are responsible for copyright, YouTube terms, privacy and consent, encryption/export, and data-destruction laws. Never bypass DRM or access controls, remove rights information you do not control, or destroy evidence.">
+            <span class="nav-icon" data-icon="alert"></span>
+            <span class="topbar-notice-text"><strong>Legal warning:</strong> <span class="topbar-notice-detail">use only files and media you have the right to process.</span></span>
+            <button class="topbar-notice-link" data-action="open-legal"><span class="link-long">Legal details</span><span class="link-short">Legal</span></button>
+          </div>
         </div>
         <div class="topbar-actions">
           <button class="topbar-utility command-button" id="command-button" aria-label="Open command palette" title="Command palette (Ctrl+K)">
@@ -123,14 +130,6 @@
           </button>
         </div>
       </header>
-      <div class="global-update-warning" id="update-warning" role="status" aria-live="polite" hidden>
-        <span class="nav-icon" data-icon="download"></span>
-        <div class="global-update-copy">
-          <strong id="update-warning-title">An OmniForge update is available.</strong>
-          <span id="update-warning-text">Open App updates to review and install it.</span>
-        </div>
-        <button class="ghost-button" data-action="open-update-settings">Review update</button>
-      </div>
       <section class="view" id="view" aria-live="polite"></section>
     </main>
   </div>
