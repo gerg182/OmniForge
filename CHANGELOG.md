@@ -2,6 +2,16 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.10.7 - 2026-11-30
+
+### Fixed
+
+- OmniForge stays pinned to the taskbar and Start menu after an update. In-app updates already kept shortcuts; running a newer installer by hand over an existing copy treated it as a fresh install and removed and unpinned the old shortcuts. It now keeps them too.
+
+### Changed
+
+- The installer no longer asks for an install folder. OmniForge installs to `%LOCALAPPDATA%\Programs\OmniForge`, and upgrades keep the folder of the existing install.
+
 ## 1.10.6 - 2026-11-30
 
 ### Fixed

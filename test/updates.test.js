@@ -266,3 +266,14 @@ test('packaged install requires explicit consent for a missing sidecar', async (
   assert.equal(result.hashStatus, 'missing');
   assert.equal(launches, 1);
 });
+
+test('installer keeps shortcuts and taskbar pins when installing over an existing copy', () => {
+  // electron-builder only passes --keep-shortcuts to the old uninstaller on a manual reinstall when the
+  // install folder cannot be changed; otherwise it deletes and unpins the Start menu and taskbar shortcuts.
+  const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  assert.equal(pkg.build.nsis.allowToChangeInstallationDirectory, false);
+  assert.equal(pkg.build.nsis.oneClick, false);
+  assert.equal(pkg.build.appId, 'com.omniforge.desktop');
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'index.js'), 'utf8');
+  assert.match(main, /app\.setAppUserModelId\('com\.omniforge\.desktop'\)/);
+});
