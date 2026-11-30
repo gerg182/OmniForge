@@ -2492,7 +2492,7 @@ function renderSettings() {
             <div class="settings-row"><div class="settings-row-copy"><strong>Output location</strong><span>Choose each time a batch starts. The last folder is used as the default.</span></div><span class="settings-value">${escapeHtml(state.settings?.lastOutputDir || 'No folder chosen yet')}</span></div>
             <div class="settings-row"><div class="settings-row-copy"><strong>Parallel jobs</strong><span>Run up to three local jobs at once. Lowering this limit lets active jobs finish without cancelling them.</span></div><select class="settings-select" data-setting="jobConcurrency" aria-label="Parallel jobs">${selectOptions([{ value: '1', label: '1 job' }, { value: '2', label: '2 jobs' }, { value: '3', label: '3 jobs' }], concurrency)}</select></div>
             <div class="settings-row"><div class="settings-row-copy"><strong>Failure notifications</strong><span>Show a Windows notification when a background job fails. Successful jobs stay quiet.</span></div><label class="check-pill"><input type="checkbox" data-setting="notifyOnFailure" ${notifyOnFailure ? 'checked' : ''}><span>Enabled</span></label></div>
-            <div class="settings-row"><div class="settings-row-copy"><strong>History</strong><span>The last 50 finished jobs are remembered on this PC.</span></div><span class="settings-value">${state.history.length} saved</span></div>
+            <div class="settings-row"><div class="settings-row-copy"><strong>History</strong><span>The last 50 finished jobs are remembered on this PC. Clear finished in the job queue removes them.</span></div><span class="settings-value">${state.history.length} saved</span></div>
           </div>
         </div>
       </div>
@@ -3997,6 +3997,26 @@ async function moveJob(job, direction) {
   }
 }
 
+async function clearFinishedJobs() {
+  const button = document.getElementById('clear-finished');
+  if (button) button.disabled = true;
+  try {
+    // Clear in the main process too; otherwise saved history brings the jobs back on the next refresh or launch.
+    const result = await api.clearFinishedJobs();
+    for (const [id, job] of state.jobs.entries()) {
+      if (isFinishedJob(job)) state.jobs.delete(id);
+    }
+    applyJobSnapshots(result?.jobs);
+    state.history = [];
+    renderQueue();
+    updateQueueBadge();
+    if (['home', 'settings'].includes(state.view)) render();
+  } catch (error) {
+    showToast(`Could not clear finished jobs: ${error.message || error}`, 'error', 7000);
+    renderQueue();
+  }
+}
+
 function renderQueue() {
   const list = document.getElementById('queue-list');
   if (!list) return;
@@ -4851,13 +4871,7 @@ function bindEvents() {
     state.queueFilter = button.dataset.queueFilter;
     renderQueue();
   }));
-  document.getElementById('clear-finished').addEventListener('click', () => {
-    for (const [id, job] of state.jobs.entries()) {
-      if (['succeeded', 'failed', 'cancelled'].includes(job.status)) state.jobs.delete(id);
-    }
-    renderQueue();
-    updateQueueBadge();
-  });
+  document.getElementById('clear-finished').addEventListener('click', clearFinishedJobs);
   document.addEventListener('keydown', (event) => {
     if (state.legalGateOpen) return;
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {

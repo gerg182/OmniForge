@@ -334,6 +334,7 @@ function registerIpc() {
   ipcMain.handle('job:cancel', (_event, id) => jobs.cancel(id));
   ipcMain.handle('job:get', (_event, id) => jobs.get(id));
   ipcMain.handle('job:list', () => jobs.list());
+  ipcMain.handle('job:clear-finished', () => jobs.clearFinished());
   ipcMain.handle('job:resume', (_event, id, password, options) => jobs.resume(id, password, options || {}));
   ipcMain.handle('job:move', (_event, id, direction) => jobs.move(id, direction));
   ipcMain.handle('job:retry', (_event, id, options) => jobs.retry(id, options || {}));

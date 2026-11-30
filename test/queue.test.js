@@ -385,3 +385,23 @@ test('jobs fail when a reported output is empty', async (t) => {
   assert.match(finished.error, /Output file is empty and was removed/);
   assert.equal(fs.existsSync(emptyOutput), false);
 });
+
+test('clearing finished jobs removes them and their saved history but keeps queued jobs', async (t) => {
+  const { store, outputDir } = makeStore(t);
+  store.writeQueue([entry('still-queued'), entry('was-running', 'running')]);
+  const manager = new JobManager({ store, tools: {}, emit: () => {}, execute: async () => ({ outputPaths: [] }) });
+  const finished = manager.start({ tool: 'info', inputPaths: [path.join(outputDir, 'source.txt')], label: 'done' });
+  await waitFor(() => manager.get(finished.id)?.status === 'succeeded');
+  assert.equal(store.getHistory().length, 2);
+
+  const result = manager.clearFinished();
+  assert.deepEqual(result.removedIds, [finished.id]);
+  assert.equal(result.historyRemoved, 2);
+  assert.deepEqual(result.jobs.map((job) => job.id), ['still-queued']);
+  assert.equal(store.getHistory().length, 0);
+  assert.deepEqual(JSON.parse(fs.readFileSync(store.historyPath, 'utf8')), []);
+
+  const reopened = new JobManager({ store, tools: {}, emit: () => {}, execute: async () => ({ outputPaths: [] }) });
+  assert.deepEqual(reopened.list().map((job) => job.id), ['still-queued']);
+  assert.equal(store.getHistory().length, 0);
+});

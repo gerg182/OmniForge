@@ -179,6 +179,14 @@ class Store {
   getHistory() {
     return this.history.slice();
   }
+
+  // History only holds finished jobs, so clearing the queue's finished list clears it too.
+  clearHistory() {
+    const removed = this.history.length;
+    this.history = [];
+    this.writeHistory();
+    return removed;
+  }
 }
 
 module.exports = { Store, JOB_CONCURRENCY_OPTIONS, normalizeJobConcurrency };

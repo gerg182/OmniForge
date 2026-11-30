@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('omniforge', {
   cancelJob: (id) => ipcRenderer.invoke('job:cancel', id),
   getJob: (id) => ipcRenderer.invoke('job:get', id),
   listJobs: () => ipcRenderer.invoke('job:list'),
+  clearFinishedJobs: () => ipcRenderer.invoke('job:clear-finished'),
   resumeJob: (id, password, options) => ipcRenderer.invoke('job:resume', id, password, options),
   moveJob: (id, direction) => ipcRenderer.invoke('job:move', id, direction),
   retryJob: (id, options) => ipcRenderer.invoke('job:retry', id, options),

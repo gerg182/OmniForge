@@ -360,6 +360,19 @@ class JobManager {
     return job ? snapshot(job) : null;
   }
 
+  // Removes finished, failed, and cancelled jobs (and their saved history); running and queued jobs stay.
+  clearFinished() {
+    const removedIds = [];
+    for (const [id, job] of this.jobs) {
+      if (!FINISHED_STATUSES.has(job.status) || this.activeJobs.has(id) || this.queue.includes(job)) continue;
+      this.jobs.delete(id);
+      removedIds.push(id);
+    }
+    let historyRemoved = 0;
+    if (typeof this.store.clearHistory === 'function') historyRemoved = this.store.clearHistory();
+    return { removedIds, historyRemoved, jobs: this.list() };
+  }
+
   list() {
     const ordered = [];
     for (const job of this.activeJobs.values()) ordered.push(job);

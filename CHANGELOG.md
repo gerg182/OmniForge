@@ -2,6 +2,12 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.10.9 - 2026-11-30
+
+### Fixed
+
+- Clear finished in the job queue now really clears finished, failed, and cancelled jobs. It only hid them in the open window before, so they came back, along with the queue badge count, after a refresh or restart. Clearing also removes those jobs from saved job history. Running, queued, and paused jobs are kept.
+
 ## 1.10.8 - 2026-11-30
 
 ### Fixed
