@@ -2,6 +2,19 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.10.5 - 2026-11-30
+
+### Changed
+
+- Dropdowns open as a themed paper list in the app's fonts instead of the Windows system list. The chosen option is highlighted with a tick, format groups have labels, long lists scroll, and the list opens below the field unless there is no room.
+- Every chosen value now uses the same yellow highlighter mark: quality and format toggles, TXT/SRT and other two-way switches, check pills, Studio chips, smart-drop choices, and dropdown options. Pen-stroke underlines are kept for navigation and tabs only.
+
+### Fixed
+
+- A line no longer appears through a dropdown's text after you pick an option and click away.
+- The bold ink line under a dropdown now shows only while it is open or focused with the keyboard.
+- A stray closing brace in the stylesheet could cause the rule after it to be ignored.
+
 ## 1.10.4 - 2026-11-30
 
 ### Changed
