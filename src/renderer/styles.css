@@ -1541,7 +1541,7 @@ body.legal-locked .app-shell { filter: blur(4px) saturate(0.75); pointer-events:
 
 /* ---------- top bar: a ruled title strip that matches the window controls ---------- */
 .topbar {
-  min-height: 76px; padding: 18px 150px 12px 28px; margin-bottom: 12px;
+  min-height: 76px; padding: 18px 150px 12px 28px; margin-bottom: 6px;
   background: var(--chrome) url(ink/rule-double.svg) left bottom / 100% 8px no-repeat;
 }
 .eyebrow { margin-bottom: 0; font: italic 400 15px/1.2 var(--display); color: var(--muted); }
@@ -1557,7 +1557,7 @@ body.legal-locked .app-shell { filter: blur(4px) saturate(0.75); pointer-events:
 .queue-badge { background: var(--ink); color: var(--paper-on-ink); }
 
 /* ---------- headings ---------- */
-.view { padding-top: 0; }
+.view, .view.studio-view { padding-top: 6px; } /* room for the hand-drawn card edges, which sit just outside each card */
 .panel-head > div:first-child { flex: 1; min-width: 0; }
 .panel-head h2, .section-head h2, .studio-panel-heading h2, .studio-inspector-heading h2, .queue-header h2,
 .smart-drop-head h2, .recipe-popover-head h2 {

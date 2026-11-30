@@ -2,6 +2,12 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.10.6 - 2026-11-30
+
+### Fixed
+
+- The top edge of the first card on every page is no longer cut off. Most visible on the YouTube legal warning, whose red outline was clipped by the scroll area under the top bar. Spacing between the top bar and the page is unchanged.
+
 ## 1.10.5 - 2026-11-30
 
 ### Changed
