@@ -2581,7 +2581,7 @@ function renderSettings() {
             <li><strong>Speech:</strong> Recording and transcription may require consent under wiretap, privacy, and biometric laws. Only record people who have consented and when you have legal authority.</li>
             <li><strong>Third-party tools:</strong> FFmpeg, yt-dlp, Deno, 7-Zip, and whisper.cpp retain their own licenses and notices. Some codecs may carry separate patent-licensing obligations in commercial distribution.</li>
           </ul>
-          <div class="legal-note">${icon('alert')} This is general information, not legal advice. Read the full <a class="legal-link" href="https://github.com/gerg182/OmniForge/blob/main/LEGAL.md" target="_blank" rel="noopener noreferrer">Legal &amp; Acceptable Use notice</a> and consult a qualified lawyer for jurisdiction-specific advice.</div>
+          <div class="legal-note">${icon('alert')}<span>This is general information, not legal advice. Read the full <a class="legal-link" href="https://github.com/gerg182/OmniForge/blob/main/LEGAL.md" target="_blank" rel="noopener noreferrer">Legal &amp; Acceptable Use notice</a> and consult a qualified lawyer for jurisdiction-specific advice.</span></div>
         </div>
       </div>
     </div>

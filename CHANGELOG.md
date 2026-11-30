@@ -2,6 +2,12 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.10.8 - 2026-11-30
+
+### Fixed
+
+- The "not legal advice" notice at the bottom of Settings -> Legal & acceptable use reads as one sentence again. Its text and the Legal & Acceptable Use notice link were being laid out as three squeezed columns, which chopped the sentence apart.
+
 ## 1.10.7 - 2026-11-30
 
 ### Fixed
