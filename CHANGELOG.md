@@ -2,6 +2,17 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.10.2 - 2026-11-30
+
+### Fixed
+
+- The minimize, maximize, and close buttons respond to clicks again. In 1.10.1 the title bar's drag area covered them, so clicks moved the window instead.
+
+### Changed
+
+- The acceptable-use warning now sits in the top bar as a one-line notice with a Legal details link, instead of a banner under it. Hover it for the full text. On narrow windows it shrinks to the icon and link.
+- The YouTube Downloader legal warning is more compact: smaller heading, icon, and spacing. The wording and the required acknowledgment are unchanged.
+
 ## 1.10.1 - 2026-11-30
 
 ### Changed

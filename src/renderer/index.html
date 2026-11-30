@@ -33,18 +33,6 @@
       <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
   </svg>
-  <div class="win-btns" id="window-controls">
-    <button class="win-btn" id="window-minimize" title="Minimize" aria-label="Minimize">
-      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2h8"/></svg>
-    </button>
-    <button class="win-btn" id="window-maximize" title="Maximize" aria-label="Maximize">
-      <svg class="win-glyph-max" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="0.6"/></svg>
-      <svg class="win-glyph-restore" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="3.8" width="6.2" height="6.2" rx="0.5"/><path d="M3.8 3.8V2.6c0-.3.3-.6.6-.6h5c.3 0 .6.3.6.6v5c0 .3-.3.6-.6.6H8.2"/></svg>
-    </button>
-    <button class="win-btn close" id="window-close" title="Close" aria-label="Close">
-      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.4 2.4 7.2 7.2M9.6 2.4l-7.2 7.2"/></svg>
-    </button>
-  </div>
   <div class="app-shell">
     <aside class="sidebar">
       <div class="brand">
@@ -111,6 +99,11 @@
           <div class="eyebrow" id="page-eyebrow">Workspace</div>
           <h1 id="page-title">Overview</h1>
         </div>
+        <div class="topbar-legal" role="note" aria-label="Acceptable use warning" title="You are responsible for copyright, YouTube terms, privacy and consent, encryption/export, and data-destruction laws. Never bypass DRM or access controls, remove rights information you do not control, or destroy evidence.">
+          <span class="nav-icon" data-icon="alert"></span>
+          <span class="topbar-legal-text"><strong>Legal warning:</strong> <span class="topbar-legal-detail">use only files and media you have the right to process.</span></span>
+          <button class="topbar-legal-link" data-action="open-legal">Legal details</button>
+        </div>
         <div class="topbar-actions">
           <button class="topbar-utility command-button" id="command-button" aria-label="Open command palette" title="Command palette (Ctrl+K)">
             <span class="nav-icon" data-icon="sparkle"></span>
@@ -130,14 +123,6 @@
           </button>
         </div>
       </header>
-      <div class="global-legal-warning" role="note" aria-label="Acceptable use warning">
-        <span class="nav-icon" data-icon="alert"></span>
-        <div class="global-legal-copy">
-          <strong>LEGAL WARNING: Use only files and media you have the right to process.</strong>
-          <span>You are responsible for copyright, YouTube terms, privacy and consent, encryption/export, and data-destruction laws. Never bypass DRM or access controls, remove rights information you do not control, or destroy evidence.</span>
-        </div>
-        <button class="ghost-button" data-action="open-legal">Legal details</button>
-      </div>
       <div class="global-update-warning" id="update-warning" role="status" aria-live="polite" hidden>
         <span class="nav-icon" data-icon="download"></span>
         <div class="global-update-copy">
@@ -231,5 +216,18 @@
   </div>
 
   <script type="module" src="app.js"></script>
+  <!-- Keep the window controls last: Electron applies drag/no-drag regions in document order. -->
+  <div class="win-btns" id="window-controls">
+    <button class="win-btn" id="window-minimize" title="Minimize" aria-label="Minimize">
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.2h8"/></svg>
+    </button>
+    <button class="win-btn" id="window-maximize" title="Maximize" aria-label="Maximize">
+      <svg class="win-glyph-max" viewBox="0 0 12 12" aria-hidden="true"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="0.6"/></svg>
+      <svg class="win-glyph-restore" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="3.8" width="6.2" height="6.2" rx="0.5"/><path d="M3.8 3.8V2.6c0-.3.3-.6.6-.6h5c.3 0 .6.3.6.6v5c0 .3-.3.6-.6.6H8.2"/></svg>
+    </button>
+    <button class="win-btn close" id="window-close" title="Close" aria-label="Close">
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m2.4 2.4 7.2 7.2M9.6 2.4l-7.2 7.2"/></svg>
+    </button>
+  </div>
 </body>
 </html>
