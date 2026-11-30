@@ -51,11 +51,11 @@ Everything runs on your PC. FFmpeg, FFprobe, yt-dlp, Deno, 7-Zip, and whisper.cp
 
 ## Installation
 
-Download the newest `OmniForge-Setup-1.10.3.exe` from [GitHub Releases](https://github.com/gerg182/OmniForge/releases/latest), then verify it before running:
+Download the newest `OmniForge-Setup-1.10.4.exe` from [GitHub Releases](https://github.com/gerg182/OmniForge/releases/latest), then verify it before running:
 
 ```powershell
-Get-FileHash .\OmniForge-Setup-1.10.3.exe -Algorithm SHA256
-Get-Content .\OmniForge-Setup-1.10.3.exe.sha256
+Get-FileHash .\OmniForge-Setup-1.10.4.exe -Algorithm SHA256
+Get-Content .\OmniForge-Setup-1.10.4.exe.sha256
 ```
 
 The hashes must match. The current installer is unsigned, so Windows SmartScreen may warn. Only continue when the installer came from this repository and its SHA-256 matches. OmniForge requires Windows 10/11 x64 and installs per user; administrator access is not required.
@@ -88,7 +88,7 @@ Build the Windows installer:
 npm run dist
 ```
 
-The installer and its `OmniForge-Setup-1.10.3.exe.sha256` sidecar are written to `dist/`. After `npm run dist`, `npm run smoke:packaged` verifies the unpacked app starts correctly. Release builds are produced and published by the tag-driven GitHub Actions workflow after the version is synchronized in `package.json`, `package-lock.json`, this README, and `CHANGELOG.md`.
+The installer and its `OmniForge-Setup-1.10.4.exe.sha256` sidecar are written to `dist/`. After `npm run dist`, `npm run smoke:packaged` verifies the unpacked app starts correctly. Release builds are produced and published by the tag-driven GitHub Actions workflow after the version is synchronized in `package.json`, `package-lock.json`, this README, and `CHANGELOG.md`.
 
 ## Clip from Transcript
 
@@ -115,7 +115,7 @@ Failure notifications are enabled by default and can be disabled in the same set
 
 ## Updates
 
-Open **Settings -> App updates** and choose **Check now**. OmniForge reads the latest published GitHub Release for this repository, requires the exact `OmniForge-Setup-X.Y.Z.exe` and matching `.sha256` asset, streams download progress, and verifies SHA-256 before offering **Install**. Missing or mismatched hashes block GitHub-driven installation. Updates always require explicit confirmation and never install silently. Use **View release notes** to open the GitHub release page.
+Open **Settings -> App updates** and choose **Check now**. OmniForge reads the latest published GitHub Release for this repository, requires the exact `OmniForge-Setup-X.Y.Z.exe` and matching `.sha256` asset, streams download progress, and verifies SHA-256 before offering **Install**. Missing or mismatched hashes block GitHub-driven installation. Updates always require explicit confirmation. After you confirm, OmniForge closes, runs the verified installer in update mode without the setup wizard (keeping your install folder, install type, and settings), and reopens on the new version. Use **View release notes** to open the GitHub release page.
 
 If GitHub is unavailable, use the local fallback: drag a newer installer onto the update drop zone, point OmniForge at a local update folder, or browse for the installer. Local installers must still use the versioned filename. A malformed or mismatched sidecar blocks installation. If a sidecar is missing, OmniForge displays the computed hash and requires explicit confirmation; GitHub-driven downloads never allow this fallback.
 

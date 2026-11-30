@@ -2,6 +2,18 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.10.4 - 2026-11-30
+
+### Changed
+
+- Updates install in place. After you confirm, OmniForge closes, runs the verified installer in update mode without the setup wizard, keeps your install folder, install type, and settings, and reopens on the new version with an "OmniForge updated" notice. This applies to GitHub downloads and to local installers.
+- Update confirmations now say the app will close, update, and reopen, and that unfinished jobs will stop.
+
+### Notes
+
+- This takes effect for updates installed from 1.10.4 onward. Moving to 1.10.4 from an earlier version still opens the setup wizard once.
+- SHA-256 verification and the confirmation prompt are unchanged.
+
 ## 1.10.3 - 2026-11-30
 
 ### Changed

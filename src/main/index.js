@@ -3,6 +3,7 @@
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { spawn } = require('child_process');
 const { app, BrowserWindow, ipcMain, dialog, shell, session, Notification, net, clipboard } = require('electron');
 const { Store } = require('./store');
 const { ToolsManager } = require('./tools');
@@ -41,6 +42,8 @@ let updates = null;
 const activeJobSnapshots = new Map();
 const notifiedFailureIds = new Set();
 const isSmokeTest = process.argv.includes('--smoke-test');
+// The NSIS installer passes --updated when it relaunches OmniForge after an in-place update.
+const launchedAfterUpdate = process.argv.includes('--updated');
 const smokeUserDataDir = isSmokeTest ? fs.mkdtempSync(path.join(os.tmpdir(), 'omniforge-smoke-')) : null;
 if (smokeUserDataDir) {
   app.setPath('userData', smokeUserDataDir);
@@ -147,6 +150,24 @@ function notifyFailedJob(job) {
   } catch { /* notifications are optional */ }
 }
 
+// Starts the verified installer detached so it outlives this process; resolves to an error message or ''.
+function launchInstaller(installerPath, args = []) {
+  return new Promise((resolve) => {
+    let child;
+    try {
+      child = spawn(installerPath, args, { detached: true, stdio: 'ignore' });
+    } catch (error) {
+      resolve(error?.message || String(error));
+      return;
+    }
+    child.once('error', (error) => resolve(error?.message || String(error)));
+    child.once('spawn', () => {
+      child.unref();
+      resolve('');
+    });
+  });
+}
+
 function handleJobEvent(job) {
   if (!job || !job.id) return;
   if (['running', 'cancelling'].includes(job.status)) activeJobSnapshots.set(job.id, job);
@@ -234,7 +255,8 @@ function registerIpc() {
       recipeTools: RECIPE_TOOLS,
       studioRatios: STUDIO_RATIOS,
       studioFramingModes: STUDIO_FRAMING_MODES,
-      creatorPresets: STUDIO_CREATOR_PRESETS
+      creatorPresets: STUDIO_CREATOR_PRESETS,
+      justUpdated: launchedAfterUpdate
     };
   });
 
@@ -574,7 +596,7 @@ app.whenReady().then(() => {
   tools = new ToolsManager(app);
   jobs = new JobManager({ store, tools, emit: handleJobEvent });
   updates = new UpdateManager(app, store, {
-    openInstaller: (installerPath) => shell.openPath(installerPath),
+    openInstaller: launchInstaller,
     fetchImpl: (url, options) => net.fetch(url, options),
     onProgress: (progress) => send('updates:progress', progress)
   });

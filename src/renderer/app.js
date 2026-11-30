@@ -2549,7 +2549,7 @@ function renderSettings() {
                 <div class="update-dropzone-icon">${icon('upload')}</div>
                 <div class="update-dropzone-copy">
                   <strong>Choose or drop a newer installer</strong>
-                  <span>OmniForge checks the version and .sha256 file, asks for confirmation, then opens the installer.</span>
+                  <span>OmniForge checks the version and .sha256 file, asks for confirmation, then updates in place and reopens.</span>
                 </div>
                 <span class="update-dropzone-badge">.exe</span>
               </div>
@@ -4258,14 +4258,14 @@ async function downloadUpdate(version) {
   };
   if (state.view === 'settings') render();
   updateUpdateBadge();
-  const confirmed = window.confirm(`OmniForge ${version} downloaded and SHA-256 verified.\n\nSHA-256: ${info.actualHash}\n\nInstall now? OmniForge will close and open the Windows installer.`);
+  const confirmed = window.confirm(`OmniForge ${version} downloaded and SHA-256 verified.\n\nSHA-256: ${info.actualHash}\n\nInstall now? OmniForge will close, update in place, and reopen by itself. Unfinished jobs will stop.`);
   if (!confirmed) {
     showToast('Download verified. Choose Install when ready.', 'info', 6000);
     return;
   }
   try {
     await api.installUpdate(info.path, { allowMissingHash: false });
-    showToast(`Opening the OmniForge ${version} installer.`, 'success', 5000);
+    showToast(`Updating to OmniForge ${version}. OmniForge will reopen when it is done.`, 'success', 5000);
   } catch (error) {
     showToast(`Update failed: ${error.message || error}`, 'error', 9000);
   }
@@ -4317,11 +4317,11 @@ async function installUpdate(installerPath, version) {
     if (!allowMissingHash) return;
   }
   const verifiedText = hash.status === 'valid' ? `\n\nSHA-256 verified: ${hash.actual}` : '';
-  const confirmed = window.confirm(`Install OmniForge ${version || info.version || ''}?${verifiedText}\n\nOmniForge will close and open the installer.`);
+  const confirmed = window.confirm(`Install OmniForge ${version || info.version || ''}?${verifiedText}\n\nOmniForge will close, update in place, and reopen by itself. Unfinished jobs will stop.`);
   if (!confirmed) return;
   try {
     await api.installUpdate(installerPath, { allowMissingHash });
-    showToast(`Opening the OmniForge ${version || ''} installer.`, 'success', 5000);
+    showToast(`Updating to OmniForge ${version || info.version || ''}. OmniForge will reopen when it is done.`, 'success', 5000);
   } catch (error) {
     showToast(`Update failed: ${error.message}`, 'error', 8000);
   }
@@ -4928,6 +4928,7 @@ async function init() {
     updateEngineStatus();
     renderQueue();
     render();
+    if (status.justUpdated) showToast(`OmniForge updated to ${status.appVersion || 'the latest version'}.`, 'success', 6000);
     if (!state.legalGateOpen) {
       api.getStudioRecovery().then((recovery) => {
         if (!recovery) return;

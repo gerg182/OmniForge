@@ -14,6 +14,10 @@ const {
 } = require('./update-utils');
 const { fetchLatestRelease, downloadReleaseInstaller, GITHUB_REPOSITORY } = require('./github-updates');
 
+// Run the NSIS installer as an in-place update: no setup wizard, the existing install
+// folder and per-user/per-machine mode are reused, and OmniForge relaunches afterwards.
+const SILENT_UPDATE_ARGS = Object.freeze(['--updated', '/S', '--force-run']);
+
 class UpdateManager {
   constructor(app, store, options = {}) {
     this.app = app;
@@ -230,8 +234,8 @@ class UpdateManager {
 
     const appPath = this.app.getPath('exe');
     const installDirectory = path.dirname(appPath);
-    const launchError = await this.openInstaller(installer.path);
-    if (launchError) throw new Error(`Windows could not open the installer: ${launchError}`);
+    const launchError = await this.openInstaller(installer.path, [...SILENT_UPDATE_ARGS]);
+    if (launchError) throw new Error(`Windows could not start the update: ${launchError}`);
     await this.scheduleInstallerCleanup(installer);
     const timer = setTimeout(() => this.quit(), this.quitDelayMs);
     timer.unref?.();
@@ -241,9 +245,10 @@ class UpdateManager {
       currentVersion,
       installDirectory,
       hashStatus: hash.status,
-      actualHash: hash.actual
+      actualHash: hash.actual,
+      restartsAutomatically: true
     };
   }
 }
 
-module.exports = { UpdateManager };
+module.exports = { UpdateManager, SILENT_UPDATE_ARGS };

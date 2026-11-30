@@ -16,7 +16,7 @@ const {
   parseHashSidecar,
   inspectInstallerHash
 } = require('../src/main/update-utils');
-const { UpdateManager } = require('../src/main/updates');
+const { UpdateManager, SILENT_UPDATE_ARGS } = require('../src/main/updates');
 
 test('version comparison follows semantic ordering', () => {
   assert.equal(compareVersions('1.1.6', '1.1.5'), 1);
@@ -180,6 +180,7 @@ test('packaged install hands the installer to the Windows shell', async (t) => {
   fs.writeFileSync(installer, 'installer');
   writeHashSidecar(installer);
   let openedPath = '';
+  let openedArgs = null;
   let quitCalled = false;
   const manager = new UpdateManager(
     {
@@ -189,7 +190,7 @@ test('packaged install hands the installer to the Windows shell', async (t) => {
     },
     { get: () => ({ updateFolder: folder }) },
     {
-      openInstaller: async (installerPath) => { openedPath = installerPath; return ''; },
+      openInstaller: async (installerPath, args) => { openedPath = installerPath; openedArgs = args; return ''; },
       quit: () => { quitCalled = true; },
       quitDelayMs: 0
     }
@@ -199,6 +200,9 @@ test('packaged install hands the installer to the Windows shell', async (t) => {
   assert.equal(result.started, true);
   assert.equal(result.version, '1.1.8');
   assert.equal(openedPath, installer);
+  assert.deepEqual(openedArgs, ['--updated', '/S', '--force-run']);
+  assert.deepEqual(openedArgs, [...SILENT_UPDATE_ARGS]);
+  assert.equal(result.restartsAutomatically, true);
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.equal(quitCalled, true);
 });
