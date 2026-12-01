@@ -795,6 +795,10 @@ function youtubeFormatSelector(mode, quality) {
 function buildYouTubeArgs({ url, outputDirectory, mode, quality, audioFormat, paths }) {
   const args = [
     '--no-config',
+    // Without this, yt-dlp prints paths in the Windows ANSI code page and drops
+    // characters such as the full-width "？" it substitutes for "?" in titles,
+    // so the reported file path would not exist.
+    '--encoding', 'utf-8',
     '--no-playlist',
     '--newline',
     '--no-color',
@@ -893,7 +897,7 @@ async function executeYouTube(spec, ctx, deps) {
     }
   });
 
-  if (!outputPath) outputPath = await newestOutput(outputDirectory, startedAt);
+  if (!outputPath || !fs.existsSync(outputPath)) outputPath = await newestOutput(outputDirectory, startedAt);
   if (!outputPath || !fs.existsSync(outputPath)) {
     throw new Error('The download completed but the output file could not be located.');
   }
@@ -950,5 +954,6 @@ module.exports = {
   executeYouTube,
   parsePageRanges,
   youtubeFormatSelector,
-  buildYouTubeArgs
+  buildYouTubeArgs,
+  newestOutput
 };

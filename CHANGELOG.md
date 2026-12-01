@@ -2,6 +2,12 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.10.10 - 2026-11-30
+
+### Fixed
+
+- YouTube downloads no longer fail with "The download completed but the output file could not be located." when the video title contains a character Windows does not allow in file names, such as "?". yt-dlp saves those titles with a look-alike character such as "？", but it reported the path in the Windows code page, which dropped that character, so OmniForge looked for a file that did not exist. yt-dlp now reports paths in UTF-8. If a reported path still cannot be found, OmniForge falls back to the newest finished file in the output folder.
+
 ## 1.10.9 - 2026-11-30
 
 ### Fixed

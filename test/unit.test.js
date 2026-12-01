@@ -3,10 +3,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
 const { parseDelimited, parseData, serializeData } = require('../src/main/data');
 const { isSupportedYouTubeUrl, parseYouTubeProgressLine } = require('../src/main/youtube');
 const { buildMediaArgs, buildAddAudioArgs, buildRemoveAudioArgs } = require('../src/main/media-args');
-const { parsePageRanges, buildYouTubeArgs } = require('../src/main/operations');
+const { parsePageRanges, buildYouTubeArgs, newestOutput } = require('../src/main/operations');
 
 test('CSV parser handles quoted commas and newlines', () => {
   const rows = parseDelimited('name,note\n"Ada, A.","hello\nworld"\nGrace,"plain"', ',');
@@ -56,6 +58,21 @@ test('YouTube download args keep live progress enabled', () => {
   assert.ok(args.includes('--no-quiet'));
   assert.ok(args.includes('--progress-template'));
   assert.equal(args[args.length - 1], 'https://www.youtube.com/watch?v=abc');
+  // UTF-8 output keeps titles with characters like the full-width "？" locatable.
+  assert.equal(args[args.indexOf('--encoding') + 1], 'utf-8');
+});
+
+test('YouTube output lookup finds a file with non-ASCII characters in its name', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'omniforge-yt-'));
+  try {
+    const startedAt = Date.now();
+    const file = path.join(dir, 'What if you were Napoleon？ #shorts [fhj-5a7Xt8Q].mp4');
+    fs.writeFileSync(file, 'video');
+    fs.writeFileSync(path.join(dir, 'partial.mp4.part'), 'x');
+    assert.equal(await newestOutput(dir, startedAt), file);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('media args select expected codecs', () => {
