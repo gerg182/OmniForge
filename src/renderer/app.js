@@ -110,6 +110,17 @@ const STUDIO_FRAMING_MODES = [
   { id: 'blur', label: 'Blur', description: 'Fill the frame with a blurred backdrop.' }
 ];
 
+const STUDIO_CAPTION_FONTS = ['Segoe UI', 'Arial', 'Verdana', 'Georgia', 'Impact', 'Consolas', 'Comic Sans MS'];
+const STUDIO_CAPTION_DEFAULTS = { fontSize: 24, color: '#FFFFFF', outline: 2, position: 'bottom', font: 'Segoe UI', bold: false, uppercase: false, box: false };
+// Presets change the look only; position stays wherever the user put it.
+const STUDIO_CAPTION_PRESETS = [
+  { id: 'classic', label: 'Classic', style: { font: 'Segoe UI', fontSize: 24, color: '#FFFFFF', outline: 2, bold: false, uppercase: false, box: false } },
+  { id: 'bold', label: 'Bold pop', style: { font: 'Impact', fontSize: 32, color: '#FFFFFF', outline: 3, bold: false, uppercase: true, box: false } },
+  { id: 'highlight', label: 'Highlight', style: { font: 'Arial', fontSize: 28, color: '#FFE14D', outline: 3, bold: true, uppercase: false, box: false } },
+  { id: 'boxed', label: 'Boxed', style: { font: 'Segoe UI', fontSize: 24, color: '#FFFFFF', outline: 0, bold: true, uppercase: false, box: true } },
+  { id: 'minimal', label: 'Minimal', style: { font: 'Segoe UI', fontSize: 20, color: '#FFFFFF', outline: 1, bold: false, uppercase: false, box: false } }
+];
+
 const STUDIO_CREATOR_PRESETS = [
   {
     id: 'longform',
@@ -1383,7 +1394,7 @@ function defaultStudioProject(mediaPath = '') {
     segments: [],
     clips: [],
     clipPaddingMs: 150,
-    captionStyle: { fontSize: 24, color: '#FFFFFF', outline: 2, position: 'bottom' },
+    captionStyle: { ...STUDIO_CAPTION_DEFAULTS },
     output: {
       directory: state.settings?.lastOutputDir || state.settings?.outputDir || '',
       videoFormat: 'mp4',
@@ -1505,17 +1516,41 @@ function studioSelectedRange() {
   };
 }
 
+function studioCaptionStyle(project) {
+  return { ...STUDIO_CAPTION_DEFAULTS, ...(project?.captionStyle || {}) };
+}
+
+function studioCaptionPresetId(style) {
+  const match = STUDIO_CAPTION_PRESETS.find((preset) => Object.entries(preset.style).every(([key, value]) => style[key] === value));
+  return match ? match.id : 'custom';
+}
+
+function studioCaptionOverlayClass(project) {
+  const style = studioCaptionStyle(project);
+  return `studio-caption-overlay ${style.position || 'bottom'}${style.box ? ' boxed' : ''}`;
+}
+
 function studioCaptionOverlayStyle(project) {
-  const style = project?.captionStyle || defaultStudioProject().captionStyle;
+  const style = studioCaptionStyle(project);
   const color = /^#[0-9a-f]{6}$/i.test(String(style.color || '')) ? style.color : '#FFFFFF';
-  const outline = Math.max(0, Math.min(4, Number(style.outline) || 0));
+  const outline = style.box ? 0 : Math.max(0, Math.min(4, Number(style.outline) || 0));
   const shadows = outline > 0
     ? Array.from({ length: 8 }, (_value, index) => {
         const angle = (Math.PI * 2 * index) / 8;
         return `${Math.cos(angle) * outline}px ${Math.sin(angle) * outline}px 0 #000`;
       }).join(', ')
     : 'none';
-  return `color:${escapeHtml(color)};font-size:${Math.max(14, Math.round(Number(style.fontSize || 24) * 0.75))}px;text-shadow:${shadows};`;
+  const font = STUDIO_CAPTION_FONTS.includes(style.font) ? style.font : 'Segoe UI';
+  return `color:${escapeHtml(color)};font-size:${Math.max(14, Math.round(Number(style.fontSize || 24) * 0.75))}px;text-shadow:${shadows};font-family:'${font}', sans-serif;font-weight:${style.bold ? 700 : 400};text-transform:${style.uppercase ? 'uppercase' : 'none'};`;
+}
+
+function applyStudioCaptionPreset(id) {
+  const project = state.studio.project;
+  const preset = STUDIO_CAPTION_PRESETS.find((entry) => entry.id === id);
+  if (!project || !preset) return;
+  project.captionStyle = { ...studioCaptionStyle(project), ...preset.style };
+  markStudioDirty();
+  render();
 }
 
 function studioClipExcerpt(project, clip) {
@@ -1623,7 +1658,7 @@ function renderStudioMediaPanel(project, file, category) {
         ${backdrop}
         ${mediaElement || `<div class="studio-media-placeholder">${icon(category === 'audio' ? 'music' : 'film')}<span>Media preview unavailable</span></div>`}
         ${category === 'video' ? '<div class="studio-safe-zones" aria-hidden="true"><span>Safe zone</span></div>' : ''}
-        <div id="studio-caption-overlay" class="studio-caption-overlay ${escapeHtml(project?.captionStyle?.position || 'bottom')}" style="${studioCaptionOverlayStyle(project)}"></div>
+        <div id="studio-caption-overlay" class="${escapeHtml(studioCaptionOverlayClass(project))}" style="${studioCaptionOverlayStyle(project)}"></div>
       </div>
     </div>
     <div class="studio-preview-meta"><span id="studio-time-readout">0:00 / ${project?.durationMs ? formatStudioTime(project.durationMs) : '--:--'}</span><span>Click a transcript time to seek. Shift-click selects a range.</span></div>
@@ -1703,7 +1738,8 @@ function renderStudioSettingsPanel(project, category) {
   const presets = studioCreatorPresetDefinitions();
   const activePreset = studioCreatorPresetDefinition(project.output.creatorPreset);
   const activeTarget = studioCreatorTargetLabel(activePreset);
-  const style = project.captionStyle;
+  const style = studioCaptionStyle(project);
+  const captionPreset = studioCaptionPresetId(style);
   return `<div class="studio-inspector-section">
     <div class="studio-inspector-heading"><div><h2>Output settings</h2><p>Choose the format, caption style, and padding around each range.</p></div></div>
     <div class="studio-settings-block">
@@ -1731,14 +1767,23 @@ function renderStudioSettingsPanel(project, category) {
         <label class="check-pill studio-check studio-safe-toggle"><input type="checkbox" data-studio-output="safeZones" ${project.output.safeZones ? 'checked' : ''}><span>Safe-zone guides</span></label>
         <div class="studio-creator-note"><strong data-studio-preset-target>${escapeHtml(activeTarget || 'Preset ready')}</strong><span>Safe-zone guides are preview-only and never burned into exports.</span></div>
       </div>` : ''}
-      ${video ? `<div class="studio-style-block"><div class="studio-style-head"><strong>Caption style</strong><span>Updates the preview live</span></div><div class="form-grid studio-style-grid">
+      ${video ? `<div class="studio-style-block"><div class="studio-style-head"><strong>Caption style</strong><span>${captionPreset === 'custom' ? 'Custom' : 'Updates the preview live'}</span></div>
+        <div class="studio-caption-presets">${STUDIO_CAPTION_PRESETS.map((preset) => `<button class="${captionPreset === preset.id ? 'active' : ''}" data-action="studio-caption-preset" data-preset="${escapeHtml(preset.id)}" aria-pressed="${captionPreset === preset.id}"><span style="font-family:'${escapeHtml(preset.style.font)}', sans-serif;font-weight:${preset.style.bold ? 700 : 400};${preset.style.uppercase ? 'text-transform:uppercase;' : ''}">${escapeHtml(preset.label)}</span></button>`).join('')}</div>
+        <div class="form-grid studio-style-grid">
+        <div class="field"><label>Font</label><select data-studio-style="font">${selectOptions(STUDIO_CAPTION_FONTS.map((font) => ({ value: font, label: font })), style.font)}</select></div>
         <div class="field"><label>Font size</label><input type="number" min="16" max="48" step="1" value="${Number(style.fontSize) || 24}" data-studio-style="fontSize"></div>
         <div class="field"><label>Text color</label><input type="color" value="${escapeHtml(style.color || '#FFFFFF')}" data-studio-style="color"></div>
         <div class="field"><label>Outline</label><input type="number" min="0" max="4" step="1" value="${Number(style.outline) || 0}" data-studio-style="outline"></div>
         <div class="field"><label>Position</label><select data-studio-style="position">${selectOptions([
           { value: 'bottom', label: 'Bottom' }, { value: 'center', label: 'Center' }, { value: 'top', label: 'Top' }
         ], style.position)}</select></div>
-      </div></div>` : ''}
+      </div>
+        <div class="studio-style-toggles">
+          <label class="check-pill studio-check"><input type="checkbox" data-studio-style="bold" ${style.bold ? 'checked' : ''}><span>Bold</span></label>
+          <label class="check-pill studio-check"><input type="checkbox" data-studio-style="uppercase" ${style.uppercase ? 'checked' : ''}><span>ALL CAPS</span></label>
+          <label class="check-pill studio-check"><input type="checkbox" data-studio-style="box" ${style.box ? 'checked' : ''}><span>Background box</span></label>
+        </div>
+      </div>` : ''}
     </div>
   </div>`;
 }
@@ -3291,8 +3336,22 @@ function refreshStudioCaptionOverlay() {
   const project = state.studio.project;
   const overlay = document.getElementById('studio-caption-overlay');
   if (!project || !overlay) return;
-  overlay.className = `studio-caption-overlay ${project.captionStyle.position || 'bottom'}`;
+  const visible = overlay.classList.contains('visible');
+  overlay.className = studioCaptionOverlayClass(project);
+  overlay.classList.toggle('visible', visible);
   overlay.setAttribute('style', studioCaptionOverlayStyle(project));
+}
+
+function refreshStudioCaptionPresetButtons() {
+  const project = state.studio.project;
+  if (!project) return;
+  const active = studioCaptionPresetId(studioCaptionStyle(project));
+  document.querySelectorAll('[data-action="studio-caption-preset"]').forEach((button) => {
+    button.classList.toggle('active', button.dataset.preset === active);
+    button.setAttribute('aria-pressed', String(button.dataset.preset === active));
+  });
+  const label = document.querySelector('.studio-style-block .studio-style-head span');
+  if (label) label.textContent = active === 'custom' ? 'Custom' : 'Updates the preview live';
 }
 
 function updateStudioPreview() {
@@ -3305,8 +3364,17 @@ function updateStudioPreview() {
   const active = project.segments.find((segment) => currentMs >= segment.startMs && currentMs < segment.endMs);
   const overlay = document.getElementById('studio-caption-overlay');
   if (overlay) {
-    overlay.textContent = active?.text || '';
-    overlay.classList.toggle('visible', Boolean(active?.text));
+    const text = active?.text || '';
+    // The inner span lets the background box hug the text instead of spanning the frame.
+    if (overlay.textContent !== text) {
+      overlay.replaceChildren();
+      if (text) {
+        const line = document.createElement('span');
+        line.textContent = text;
+        overlay.append(line);
+      }
+    }
+    overlay.classList.toggle('visible', Boolean(text));
   }
   if (state.studio.auditionEndMs && currentMs >= state.studio.auditionEndMs) {
     state.studio.auditionEndMs = 0;
@@ -3465,8 +3533,11 @@ function updateStudioControl(target) {
     if (field === 'outline') project.captionStyle.outline = Math.max(0, Math.min(4, Number(target.value) || 0));
     if (field === 'color' && /^#[0-9a-f]{6}$/i.test(target.value)) project.captionStyle.color = target.value.toUpperCase();
     if (field === 'position') project.captionStyle.position = target.value;
+    if (field === 'font' && STUDIO_CAPTION_FONTS.includes(target.value)) project.captionStyle.font = target.value;
+    if (field === 'bold' || field === 'uppercase' || field === 'box') project.captionStyle[field] = Boolean(target.checked);
     markStudioDirty();
     refreshStudioCaptionOverlay();
+    refreshStudioCaptionPresetButtons();
     return true;
   }
   return false;
@@ -4608,6 +4679,7 @@ function handleAction(actionTarget, event) {
     case 'studio-preview-ratio': setStudioPreviewRatio(actionTarget.dataset.ratio); break;
     case 'studio-framing': setStudioFraming(actionTarget.dataset.framing); break;
     case 'studio-creator-preset': applyStudioCreatorPreset(actionTarget.dataset.preset); break;
+    case 'studio-caption-preset': applyStudioCaptionPreset(actionTarget.dataset.preset); break;
     case 'studio-render-clips': renderStudioClips(); break;
     case 'studio-inspector-tab': setStudioInspectorTab(actionTarget.dataset.tab); break;
     case 'recipe-apply': applyRecipe(actionTarget.dataset.id); break;

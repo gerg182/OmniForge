@@ -5,11 +5,16 @@ const crypto = require('crypto');
 const MAX_SEGMENTS = 20000;
 const MAX_SEGMENT_TEXT = 20000;
 const CAPTION_POSITIONS = ['bottom', 'center', 'top'];
+const CAPTION_FONTS = ['Segoe UI', 'Arial', 'Verdana', 'Georgia', 'Impact', 'Consolas', 'Comic Sans MS'];
 const DEFAULT_CAPTION_STYLE = {
   fontSize: 24,
   color: '#FFFFFF',
   outline: 2,
-  position: 'bottom'
+  position: 'bottom',
+  font: 'Segoe UI',
+  bold: false,
+  uppercase: false,
+  box: false
 };
 
 function timestampToMs(value) {
@@ -180,7 +185,11 @@ function normalizeCaptionStyle(input = {}) {
     fontSize: Math.max(16, Math.min(48, fontSize)),
     color,
     outline: Number.isFinite(outline) ? Math.max(0, Math.min(4, outline)) : DEFAULT_CAPTION_STYLE.outline,
-    position: CAPTION_POSITIONS.includes(input.position) ? input.position : DEFAULT_CAPTION_STYLE.position
+    position: CAPTION_POSITIONS.includes(input.position) ? input.position : DEFAULT_CAPTION_STYLE.position,
+    font: CAPTION_FONTS.includes(input.font) ? input.font : DEFAULT_CAPTION_STYLE.font,
+    bold: input.bold === true,
+    uppercase: input.uppercase === true,
+    box: input.box === true
   };
 }
 
@@ -214,13 +223,14 @@ function buildAss(input, styleInput = {}) {
     '',
     '[V4+ Styles]',
     'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
-    `Style: Default,Segoe UI,${style.fontSize},${assColor(style.color)},${assColor(style.color)},&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,${style.outline},0,${alignment},40,40,24,1`,
+    // A boxed style uses BorderStyle 3: the outline becomes a translucent box padded by the Outline value.
+    `Style: Default,${style.font},${style.fontSize},${assColor(style.color)},${assColor(style.color)},${style.box ? '&H60000000' : '&H00000000'},&H80000000,${style.bold ? -1 : 0},0,0,0,100,100,0,0,${style.box ? 3 : 1},${style.box ? 5 : style.outline},0,${alignment},40,40,24,1`,
     '',
     '[Events]',
     'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text'
   ];
   const events = normalizeSegments(input).map((segment) => (
-    `Dialogue: 0,${msToAssTime(segment.startMs)},${msToAssTime(segment.endMs)},Default,,0,0,0,,${escapeAssText(segment.text)}`
+    `Dialogue: 0,${msToAssTime(segment.startMs)},${msToAssTime(segment.endMs)},Default,,0,0,0,,${escapeAssText(style.uppercase ? segment.text.toLocaleUpperCase() : segment.text)}`
   ));
   return `${header.join('\n')}\n${events.join('\n')}${events.length ? '\n' : ''}`;
 }
@@ -228,6 +238,7 @@ function buildAss(input, styleInput = {}) {
 module.exports = {
   MAX_SEGMENTS,
   CAPTION_POSITIONS,
+  CAPTION_FONTS,
   DEFAULT_CAPTION_STYLE,
   timestampToMs,
   msToTimestamp,

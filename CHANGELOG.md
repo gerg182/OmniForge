@@ -2,6 +2,12 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.11.0 - 2026-12-05
+
+### Added
+
+- Clip from Transcript caption styles: pick a look in one click (Classic, Bold pop, Highlight, Boxed, or Minimal) under Output > Caption style, then fine-tune it. New controls choose the font, make captions bold or ALL CAPS, and put a background box behind the text. The live preview now matches the burned-in captions, including font weight, which the preview used to always show as bold.
+
 ## 1.10.10 - 2026-11-30
 
 ### Fixed

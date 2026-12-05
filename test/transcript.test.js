@@ -91,9 +91,16 @@ test('timestamps and caption styles are normalized', () => {
     fontSize: 48,
     color: '#12ABEF',
     outline: 4,
-    position: 'center'
+    position: 'center',
+    font: 'Segoe UI',
+    bold: false,
+    uppercase: false,
+    box: false
   });
   assert.equal(normalizeCaptionStyle({ fontSize: 4, color: 'red', outline: -2, position: 'sideways' }).fontSize, 16);
+  assert.equal(normalizeCaptionStyle({ font: 'Impact' }).font, 'Impact');
+  assert.equal(normalizeCaptionStyle({ font: 'Evil,Font' }).font, 'Segoe UI');
+  assert.equal(normalizeCaptionStyle({ bold: 'yes' }).bold, false);
   assert.equal(assColor('#00FF00'), '&H0000FF00');
   assert.equal(escapeAssText('Use {braces}\nand \\ slashes'), 'Use \\{braces\\}\\Nand \\\\ slashes');
 });
@@ -105,4 +112,14 @@ test('ASS generation applies position, colors, and escaped dialogue', () => {
   assert.match(ass, /Style: Default,Segoe UI,32,&H0000FF00/);
   assert.match(ass, /,3,0,8,40,40,24,1/);
   assert.match(ass, /Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,Use \\\{braces\\\}\\N& commas, okay/);
+});
+
+test('ASS generation applies font, bold, caps, and background box styles', () => {
+  const ass = buildAss([
+    { id: 'one', startMs: 0, endMs: 1000, text: 'Hello there' }
+  ], { font: 'Impact', fontSize: 30, bold: true, uppercase: true, box: true, position: 'bottom' });
+  assert.match(ass, /Style: Default,Impact,30,&H00FFFFFF,&H00FFFFFF,&H60000000,&H80000000,-1,0,0,0,100,100,0,0,3,5,0,2,40,40,24,1/);
+  assert.match(ass, /,,HELLO THERE\n/);
+  const plain = buildAss([{ id: 'one', startMs: 0, endMs: 1000, text: 'Hello' }]);
+  assert.match(plain, /Style: Default,Segoe UI,24,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,0,2,40,40,24,1/);
 });
