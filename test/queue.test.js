@@ -144,6 +144,48 @@ test('job updates reach the live progress handler', async (t) => {
   assert.ok(updates.some((update) => update.status === 'succeeded' && update.progress === 100));
 });
 
+test('the final update of a job carries no leftover speed or time estimate', async (t) => {
+  const { store, outputDir } = makeStore(t);
+  const updates = [];
+  const manager = new JobManager({
+    store,
+    tools: {},
+    emit: (job) => updates.push(job),
+    execute: async (spec, ctx) => {
+      ctx.report({ progress: 90, speed: { value: 1024, unit: 'B/s' }, etaMs: 1000 });
+      if (spec.label === 'cancels') throw new Error(CANCELLED);
+      if (spec.label === 'fails') throw new Error('broken input');
+      return { outputPaths: [] };
+    }
+  });
+  const expected = { finishes: 'succeeded', fails: 'failed', cancels: 'cancelled' };
+  for (const label of Object.keys(expected)) {
+    manager.start({ tool: 'info', inputPaths: [path.join(outputDir, 'source.txt')], label });
+  }
+  await waitForIdle(manager);
+
+  for (const [label, status] of Object.entries(expected)) {
+    const own = updates.filter((update) => update.label === label);
+    assert.ok(own.some((update) => update.etaMs === 1000), `${label} should report an estimate while running`);
+    assert.equal(own.at(-1).status, status);
+    assert.equal(own.at(-1).speed, null, `${label} kept its speed`);
+    assert.equal(own.at(-1).etaMs, null, `${label} kept its estimate`);
+  }
+});
+
+test('long folder paths are saved whole', (t) => {
+  const { store, folder } = makeStore(t);
+  const longPath = path.join(folder, 'client footage', 'a'.repeat(90), 'finished exports');
+  assert.ok(longPath.length > 80);
+  for (const key of ['outputDir', 'lastOutputDir', 'updateFolder']) {
+    assert.equal(store.save({ [key]: longPath })[key], longPath);
+  }
+  const reloaded = new Store({ getPath: () => folder }).get();
+  for (const key of ['outputDir', 'lastOutputDir', 'updateFolder']) assert.equal(reloaded[key], longPath);
+  // A cut-off path would point at a different folder, so anything past the Windows limit is dropped instead.
+  assert.equal(store.save({ lastOutputDir: `C:\\${'a'.repeat(40000)}` }).lastOutputDir, null);
+});
+
 test('failed history jobs retry with a new id and require fresh encryptor credentials', async (t) => {
   const { store, outputDir } = makeStore(t);
   const historyJob = {

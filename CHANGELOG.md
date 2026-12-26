@@ -2,6 +2,14 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.12.1 - 2026-12-25
+
+### Fixed
+
+- Folder paths longer than 80 characters are now saved whole. The end was being cut off, so OmniForge could forget the last output folder or look for updates in a folder that does not exist. If your update folder has a long path, choose it once more in Settings.
+- Finished, failed, and cancelled jobs in the queue no longer keep showing their last speed and "~1s left".
+- Tool pages with a two-way switch, such as Compress Files, no longer scroll sideways.
+
 ## 1.12.0 - 2026-12-25
 
 ### Added

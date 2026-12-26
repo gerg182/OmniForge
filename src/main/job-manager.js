@@ -45,7 +45,7 @@ function snapshot(job) {
     progress: job.progress,
     message: job.message,
     speed: job.speed || null,
-    etaMs: Number.isFinite(Number(job.etaMs)) ? Number(job.etaMs) : null,
+    etaMs: Number.isFinite(job.etaMs) ? job.etaMs : null,
     spec: snapshotSpec(job.spec),
     outputPaths: job.outputPaths || [],
     data: job.data,
@@ -412,6 +412,13 @@ class JobManager {
     this.running = this.activeJobs.size > 0;
   }
 
+  // Runs before a job's last update is sent, so finished cards do not keep showing time left.
+  clearMetrics(job) {
+    job.speed = null;
+    job.etaMs = null;
+    job._progressSamples = [];
+  }
+
   async executeJob(job, controller) {
     const ctx = {
       signal: controller.signal,
@@ -428,6 +435,7 @@ class JobManager {
         ? `Finished ${job.outputPaths.length} item${job.outputPaths.length === 1 ? '' : 's'}`
         : 'Finished';
       job.completedAt = new Date().toISOString();
+      this.clearMetrics(job);
       this.store.addHistory(job);
       this.emitJob(job);
     } catch (error) {
@@ -441,12 +449,10 @@ class JobManager {
         job.error = error?.message || String(error);
       }
       job.completedAt = new Date().toISOString();
+      this.clearMetrics(job);
       this.store.addHistory(job);
       this.emitJob(job);
     } finally {
-      job.speed = null;
-      job.etaMs = null;
-      job._progressSamples = [];
       scrubSecrets(job.spec);
       this.activeJobs.delete(job.id);
       this.activeControllers.delete(job.id);

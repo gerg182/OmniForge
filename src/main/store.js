@@ -6,6 +6,9 @@ const { sanitizeRecipes } = require('./recipes');
 
 const JOB_CONCURRENCY_OPTIONS = [1, 2, 3];
 const SOUND_LEVEL_OPTIONS = ['off', 'quiet', 'normal', 'loud'];
+const FOLDER_KEYS = ['outputDir', 'lastOutputDir', 'updateFolder'];
+const SHORT_TEXT_KEYS = ['theme', 'legalAcceptedVersion', 'legalAcceptedAppVersion', 'legalAcceptedAt'];
+const MAX_PATH_LENGTH = 32767; // the longest path Windows accepts
 
 function normalizeJobConcurrency(value) {
   const count = Number(value);
@@ -143,8 +146,13 @@ class Store {
   }
 
   save(patch = {}) {
-    const allowed = ['outputDir', 'lastOutputDir', 'updateFolder', 'theme', 'legalAcceptedVersion', 'legalAcceptedAppVersion', 'legalAcceptedAt'];
-    for (const key of allowed) {
+    // Folder paths are kept whole or not at all: a shortened path points at a different folder.
+    for (const key of FOLDER_KEYS) {
+      if (Object.prototype.hasOwnProperty.call(patch, key)) {
+        this.settings[key] = typeof patch[key] === 'string' && patch[key].length <= MAX_PATH_LENGTH ? patch[key] : null;
+      }
+    }
+    for (const key of SHORT_TEXT_KEYS) {
       if (Object.prototype.hasOwnProperty.call(patch, key)) {
         this.settings[key] = typeof patch[key] === 'string' ? patch[key].slice(0, 80) : null;
       }
