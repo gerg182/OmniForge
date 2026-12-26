@@ -5,10 +5,15 @@ const path = require('path');
 const { sanitizeRecipes } = require('./recipes');
 
 const JOB_CONCURRENCY_OPTIONS = [1, 2, 3];
+const SOUND_LEVEL_OPTIONS = ['off', 'quiet', 'normal', 'loud'];
 
 function normalizeJobConcurrency(value) {
   const count = Number(value);
   return JOB_CONCURRENCY_OPTIONS.includes(count) ? count : 2;
+}
+
+function normalizeSoundLevel(value) {
+  return SOUND_LEVEL_OPTIONS.includes(value) ? value : 'normal';
 }
 
 class Store {
@@ -36,6 +41,7 @@ class Store {
       historyLimit: 50,
       jobConcurrency: 2,
       notifyOnFailure: true,
+      soundLevel: 'normal',
       legalAcceptedVersion: null,
       legalAcceptedAppVersion: null,
       legalAcceptedAt: null,
@@ -49,6 +55,7 @@ class Store {
       const merged = { ...this.defaults(), ...stored };
       merged.jobConcurrency = normalizeJobConcurrency(merged.jobConcurrency);
       merged.notifyOnFailure = merged.notifyOnFailure !== false;
+      merged.soundLevel = normalizeSoundLevel(merged.soundLevel);
       merged.legalAcceptedVersion = typeof stored.legalAcceptedVersion === 'string' ? stored.legalAcceptedVersion.slice(0, 80) : null;
       merged.legalAcceptedAppVersion = typeof stored.legalAcceptedAppVersion === 'string' ? stored.legalAcceptedAppVersion.slice(0, 80) : null;
       merged.legalAcceptedAt = typeof stored.legalAcceptedAt === 'string' ? stored.legalAcceptedAt.slice(0, 80) : null;
@@ -151,6 +158,9 @@ class Store {
     if (Object.prototype.hasOwnProperty.call(patch, 'notifyOnFailure')) {
       this.settings.notifyOnFailure = patch.notifyOnFailure !== false;
     }
+    if (Object.prototype.hasOwnProperty.call(patch, 'soundLevel')) {
+      this.settings.soundLevel = normalizeSoundLevel(patch.soundLevel);
+    }
     this.writeSettings();
     return this.get();
   }
@@ -189,4 +199,4 @@ class Store {
   }
 }
 
-module.exports = { Store, JOB_CONCURRENCY_OPTIONS, normalizeJobConcurrency };
+module.exports = { Store, JOB_CONCURRENCY_OPTIONS, SOUND_LEVEL_OPTIONS, normalizeJobConcurrency };

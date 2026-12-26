@@ -130,6 +130,27 @@ Icons are inline SVG strings in `ICONS` (24×24 viewBox, `fill="none"`,
 call `icon('name')`; never import an icon library or a font. Pick an existing
 name when the meaning is close enough.
 
+## Motion and sound
+
+- Something moves or sounds only because something happened: a press, a file
+  landing, a job finishing. Opening a page is not such an event; only its title
+  is written in.
+- `render()` and `renderQueue()` replace whole lists, so never put an entrance
+  animation on a plain list selector. Use a class that app.js adds for one
+  render (`landing`, `arriving`, `stamped`, `picked`), or `playAnimation(el, name)`
+  for elements that persist.
+- Give list rows a `data-flip` id and render through `renderWithMotion` so moved
+  rows slide and removed rows fall off the page.
+- Keyframes live in the motion section at the end of `styles.css`. Reuse
+  `pen-draw`, `slip-in`, `sheet-in`, `blot-pop`, and `highlight-in` before adding
+  one. Keep one-off motion under 500ms. CSS motion is covered by the
+  reduced-motion block; script-driven motion must check `reducedMotion`.
+- Sounds are recipes in `sounds.mjs`, never audio files. Call `playSound(name)`;
+  one gesture plays only its highest-ranked sound, so handlers do not need to
+  silence each other. Plain buttons and form controls already tap and tick.
+- `showToast` plays `success` or `error` by itself. Pass its fourth argument for
+  a better fit: `stamp` for queued work, `done` for finished work.
+
 ## Copy
 
 - Sentence case, plain, concrete. Say what the result is.
@@ -165,4 +186,4 @@ name when the meaning is close enough.
 - Do not restyle the sidebar, top bar, queue drawer, or legal gate as part of a
   tool change.
 - Do not use raw colors, hard-coded pixel radii, or one-off shadows.
-- Do not animate page entrances or add hover glow to panels.
+- Do not animate page entrances or add hover glow to panels. See Motion and sound.

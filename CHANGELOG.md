@@ -2,6 +2,17 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.12.0 - 2026-12-25
+
+### Added
+
+- Sound effects in the pen-and-paper style: a page turn when you change tools, a pencil tick for choices, a sheet landing when files are added, a stamp when jobs are queued, a bell when one finishes, two low knocks when something fails, and start and stop cues for dictation. They are synthesized in the app, so nothing is downloaded. Choose Off, Quiet, Normal, or Loud under Settings > Sound and motion. OmniForge stays silent while it records dictation, so no effect ends up in a recording.
+- New animations: added files land in the list and removed ones fall off the page, reordered files and jobs slide into place, finished and failed jobs are stamped, icons are redrawn by the pen, picked options get a highlighter swipe, and the queue button and running jobs scribble while work is under way. Toasts, dialogs, dropdowns, and page titles also move more like paper and ink. All of it follows the Windows Animation effects setting.
+
+### Changed
+
+- Running jobs now update in place, so progress bars glide instead of jumping and buttons in the queue keep their hover and focus while a job runs.
+
 ## 1.11.0 - 2026-12-05
 
 ### Added

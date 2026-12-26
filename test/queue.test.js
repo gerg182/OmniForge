@@ -344,7 +344,7 @@ test('all active jobs are persisted in queue.json', async (t) => {
   await waitForIdle(manager);
 });
 
-test('store normalizes queue concurrency and failure notifications', (t) => {
+test('store normalizes queue concurrency, failure notifications, and sound level', (t) => {
   const { store, folder } = makeStore(t);
   assert.equal(store.get().jobConcurrency, 2);
   assert.equal(store.get().notifyOnFailure, true);
@@ -353,14 +353,18 @@ test('store normalizes queue concurrency and failure notifications', (t) => {
   assert.equal(store.save({ jobConcurrency: 3 }).jobConcurrency, 3);
   assert.equal(store.save({ jobConcurrency: 99 }).jobConcurrency, 2);
   assert.equal(store.save({ notifyOnFailure: false }).notifyOnFailure, false);
+  assert.equal(store.get().soundLevel, 'normal');
+  assert.equal(store.save({ soundLevel: 'off' }).soundLevel, 'off');
+  assert.equal(store.save({ soundLevel: 'deafening' }).soundLevel, 'normal');
   const legal = store.save({ legalAcceptedVersion: '2026-10-31', legalAcceptedAppVersion: '1.6.4', legalAcceptedAt: '2026-10-31T00:00:00.000Z' });
   assert.equal(legal.legalAcceptedVersion, '2026-10-31');
   assert.equal(legal.legalAcceptedAppVersion, '1.6.4');
 
-  fs.writeFileSync(store.settingsPath, JSON.stringify({ jobConcurrency: 'many', notifyOnFailure: false }), 'utf8');
+  fs.writeFileSync(store.settingsPath, JSON.stringify({ jobConcurrency: 'many', notifyOnFailure: false, soundLevel: 'quiet' }), 'utf8');
   const reloaded = new Store({ getPath: () => folder });
   assert.equal(reloaded.get().jobConcurrency, 2);
   assert.equal(reloaded.get().notifyOnFailure, false);
+  assert.equal(reloaded.get().soundLevel, 'quiet');
   assert.equal(reloaded.get().legalAcceptedVersion, null);
   assert.equal(reloaded.get().legalAcceptedAppVersion, null);
 });

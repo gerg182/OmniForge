@@ -1,4 +1,5 @@
 import { suggestDropTools, filterCommandItems, fitPreviewFrame, toggleAllSelection, formatJobEta, formatJobSpeed } from './workflow.mjs';
+import { createSoundPlayer } from './sounds.mjs';
 
 const api = window.omniforge;
 const LEGAL_NOTICE_VERSION = '2026-10-31';
@@ -53,6 +54,8 @@ const ICONS = {
   captions: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 10h4"/><path d="M7 14h7"/><path d="M14 10h3"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>'
 };
+// A shared path length of 1 lets one CSS animation (pen-draw) ink in any icon.
+for (const name of Object.keys(ICONS)) ICONS[name] = ICONS[name].replace(/<(path|rect|circle) /g, '<$1 pathLength="1" ');
 
 function icon(name, className = '') {
   return `<svg class="${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.file}</svg>`;
@@ -269,6 +272,7 @@ const state = {
   updateProgress: null,
   updateDownloading: false,
   resetScroll: true,
+  landedFiles: new Set(),
   command: { open: false, index: 0, query: '', items: [], restoreFocus: null },
   recipesPopoverOpen: false,
   dropPicker: null,
@@ -295,6 +299,7 @@ const state = {
   },
   dictation: {
     recording: false,
+    starting: false,
     busy: false,
     elapsed: 0,
     startedAt: 0,
@@ -313,6 +318,68 @@ const viewEl = $('#view');
 const queueDrawer = $('#queue-drawer');
 const queueOverlay = $('#queue-overlay');
 let fileDragDepth = 0;
+
+// Silent until settings load, and while dictating so no effect ends up in a recording.
+const sounds = createSoundPlayer({
+  getLevel: () => state.dictation.recording ? 'off' : state.settings?.soundLevel || 'off'
+});
+const playSound = sounds.play;
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function playAnimation(element, className) {
+  if (!element) return;
+  element.classList.remove(className);
+  void element.offsetWidth;
+  element.classList.add(className);
+}
+
+// Rendering replaces whole lists. Rows keep their identity through data-flip, so a moved row
+// slides over from where it was and, with dropRemoved, a removed one falls off the page.
+function renderWithMotion(container, renderList, dropRemoved = false) {
+  if (reducedMotion.matches) { renderList(); return; }
+  const before = new Map();
+  for (const row of container.querySelectorAll('[data-flip]')) {
+    before.set(row.dataset.flip, { row, box: row.getBoundingClientRect(), frame: row.parentElement.getBoundingClientRect() });
+  }
+  const stackScroll = container.querySelector('.file-stack')?.scrollTop || 0;
+  renderList();
+  const stack = container.querySelector('.file-stack');
+  if (stack) stack.scrollTop = stackScroll;
+  const fits = stack && stack.scrollHeight <= stack.clientHeight;
+  for (const row of container.querySelectorAll('[data-flip]')) {
+    const previous = before.get(row.dataset.flip);
+    if (!previous) continue;
+    before.delete(row.dataset.flip);
+    const shift = previous.box.top - row.getBoundingClientRect().top;
+    if (Math.abs(shift) < 1) continue;
+    const slide = row.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .7, .2, 1)' });
+    if (fits) {
+      // Rows sliding up from below would otherwise flash a scrollbar on a list that fits.
+      stack.style.overflow = 'hidden';
+      slide.onfinish = () => { stack.style.overflow = ''; };
+    }
+  }
+  if (dropRemoved) dropRows([...before.values()]);
+}
+
+function dropRows(rows) {
+  rows
+    .filter(({ box, frame }) => box.height && box.bottom > frame.top && box.top < frame.bottom)
+    .slice(0, 8)
+    .forEach(({ row, box }, index) => {
+      row.classList.add('falling-slip');
+      row.removeAttribute('data-flip');
+      row.setAttribute('aria-hidden', 'true');
+      row.inert = true;
+      Object.assign(row.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` });
+      document.body.appendChild(row);
+      const fall = row.animate([
+        { transform: 'none', opacity: 1 },
+        { transform: `translate(${index % 2 ? -10 : 12}px, 46px) rotate(${index % 2 ? -2.5 : 2.5}deg)`, opacity: 0 }
+      ], { duration: 300, delay: index * 35, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'forwards' });
+      fall.onfinish = () => row.remove();
+    });
+}
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -381,14 +448,16 @@ function setStaticIcons() {
   });
 }
 
-function showToast(message, type = 'info', timeout = 4400) {
+const TOAST_SOUNDS = { success: 'success', error: 'error' };
+
+function showToast(message, type = 'info', timeout = 4400, sound = TOAST_SOUNDS[type]) {
+  playSound(sound);
   const node = document.createElement('div');
   node.className = `toast ${type}`;
   node.innerHTML = `<span class="nav-icon">${icon(type === 'error' ? 'alert' : type === 'success' ? 'check' : 'info')}</span><span>${escapeHtml(message)}</span>`;
   $('#toasts').appendChild(node);
   setTimeout(() => {
-    node.style.opacity = '0';
-    node.style.transform = 'translateY(5px)';
+    node.classList.add('leaving');
     setTimeout(() => node.remove(), 220);
   }, timeout);
 }
@@ -405,6 +474,7 @@ function navigate(view) {
     state.options.encryptor.password = '';
     state.options.encryptor.confirm = '';
   }
+  if (state.view !== view) playSound('page');
   state.view = view;
   state.resetScroll = true;
   closeQueue();
@@ -429,9 +499,7 @@ function updateShell() {
   const pageTitle = $('#page-title');
   if (pageTitle.textContent !== title) {
     pageTitle.textContent = title;
-    pageTitle.classList.remove('title-in');
-    void pageTitle.offsetWidth;
-    pageTitle.classList.add('title-in');
+    playAnimation(pageTitle, 'title-in');
   }
   document.querySelectorAll('.nav-item, .topbar-settings').forEach((item) => {
     const active = item.dataset.view === state.view;
@@ -523,6 +591,7 @@ function positionRecipesPopover() {
 function openRecipesPopover() {
   const popover = $('#recipe-popover');
   if (!popover) return;
+  playSound('open');
   state.recipesPopoverOpen = true;
   renderRecipesPopover();
   popover.hidden = false;
@@ -531,6 +600,7 @@ function openRecipesPopover() {
 
 function closeRecipesPopover() {
   const popover = $('#recipe-popover');
+  if (state.recipesPopoverOpen) playSound('close');
   state.recipesPopoverOpen = false;
   if (popover) popover.hidden = true;
 }
@@ -645,6 +715,7 @@ function openCommandPalette() {
   const overlay = $('#command-overlay');
   const input = $('#command-input');
   if (!overlay || !input) return;
+  playSound('open');
   state.command.open = true;
   state.command.index = 0;
   state.command.query = '';
@@ -660,6 +731,7 @@ function openCommandPalette() {
 function closeCommandPalette() {
   const overlay = $('#command-overlay');
   if (!overlay || !state.command.open) return;
+  playSound('close');
   state.command.open = false;
   overlay.classList.remove('open');
   overlay.setAttribute('aria-hidden', 'true');
@@ -679,6 +751,7 @@ function moveCommandSelection(delta) {
   const results = filteredCommandItems();
   if (!results.length) return;
   state.command.index = (state.command.index + delta + results.length) % results.length;
+  playSound('tick');
   renderCommandResults();
 }
 
@@ -722,6 +795,7 @@ function render() {
   if (state.view === 'studio') bindStudioPreview();
   viewEl.scrollTop = scrollTop;
   state.resetScroll = false;
+  state.landedFiles.clear();
   updateQueueBadge();
 }
 
@@ -846,7 +920,7 @@ function renderGuide(tool) {
 
 function renderDropzone(tool, heading, subheading) {
   const hasFiles = state.files[tool].length > 0;
-  return `<div class="dropzone" data-action="pick-files" data-tool="${tool}" style="${hasFiles ? 'min-height:104px;padding:16px' : ''}">
+  return `<div class="dropzone ${state.landedFiles.size ? 'landed' : ''}" data-action="pick-files" data-tool="${tool}" style="${hasFiles ? 'min-height:104px;padding:16px' : ''}">
     <div class="dropzone-icon">${icon('upload')}</div>
     <strong>${escapeHtml(heading)}</strong>
     <span>${escapeHtml(subheading)}<br><b>or click to browse</b></span>
@@ -856,9 +930,11 @@ function renderDropzone(tool, heading, subheading) {
 function renderFileList(tool) {
   const files = state.files[tool] || [];
   if (!files.length) return '';
+  const landed = files.filter((file) => state.landedFiles.has(file.path));
   return `<div class="file-stack">${files.map((file, index) => {
     const category = file.category || categoryFor(file.ext, file.name);
-    return `<div class="file-row">
+    const landing = landed.indexOf(file);
+    return `<div class="file-row ${landing === -1 ? '' : 'landing'}" data-flip="${escapeHtml(file.path)}" ${landing === -1 ? '' : `style="--i:${Math.min(landing, 8)}"`}>
       <span class="file-kind" style="--kind-color:${categoryColor(category)}">${icon(categoryIcon(category))}</span>
       <div style="min-width:0"><div class="file-name" title="${escapeHtml(file.path)}">${escapeHtml(file.name)}</div><div class="file-meta">${escapeHtml(file.ext || category)} · ${formatBytes(file.size)}</div></div>
       <span class="status-pill">${escapeHtml(category)}</span>
@@ -2542,6 +2618,15 @@ function renderSettings() {
         </div>
       </div>
       <div class="panel">
+        <div class="panel-head"><div><h2>Sound and motion</h2><p>Paper, pen, and stamp effects as you work.</p></div></div>
+        <div class="panel-body">
+          <div class="settings-block">
+            <div class="settings-row"><div class="settings-row-copy"><strong>Sound effects</strong><span>Page turns, stamps, and a bell when a job finishes. Always silent while you record dictation.</span></div><select class="settings-select" data-setting="soundLevel" aria-label="Sound effects">${selectOptions([{ value: 'off', label: 'Off' }, { value: 'quiet', label: 'Quiet' }, { value: 'normal', label: 'Normal' }, { value: 'loud', label: 'Loud' }], state.settings?.soundLevel)}</select></div>
+            <div class="settings-row"><div class="settings-row-copy"><strong>Animations</strong><span>Follows Animation effects in Windows Settings under Accessibility, Visual effects.</span></div><span class="settings-value">${reducedMotion.matches ? 'Reduced' : 'On'}</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
         <div class="panel-head"><div><h2>Diagnostics</h2><p>Get help without sharing file paths, URLs, or credentials.</p></div></div>
         <div class="panel-body">
           <div class="settings-block">
@@ -2707,8 +2792,10 @@ async function addPaths(tool, paths, fileObjects = []) {
       size: Number(dropped?.size) || Number(meta.size) || 0
     });
     existing.add(meta.path.toLowerCase());
+    state.landedFiles.add(meta.path);
     if (tool === 'studio') break;
   }
+  if (state.landedFiles.size) playSound('drop');
   if (skipped) {
     showToast(roleSkipped
       ? 'Add Audio uses one video and one audio track per job.'
@@ -2756,7 +2843,8 @@ function removeFile(tool, index) {
     resetStudioSelection();
     clearStudioRecovery().catch(() => {});
   }
-  render();
+  playSound('remove');
+  renderWithMotion(viewEl, render, true);
 }
 
 function moveFile(tool, index, direction) {
@@ -2766,7 +2854,8 @@ function moveFile(tool, index, direction) {
   if (next < 0 || next >= files.length) return;
   const [file] = files.splice(index, 1);
   files.splice(next, 0, file);
-  render();
+  playSound('pick');
+  renderWithMotion(viewEl, render);
 }
 
 function makeSpec(tool, inputPaths, outputDirectory, options, label) {
@@ -3143,7 +3232,7 @@ async function startStudioTranscription() {
     state.jobs.set(job.id, job);
     updateQueueBadge();
     render();
-    showToast('Studio transcription queued.', 'success');
+    showToast('Studio transcription queued.', 'success', undefined, 'stamp');
   } catch (error) {
     state.studio.busy = false;
     state.studio.transcriptionJobId = null;
@@ -3179,7 +3268,7 @@ async function completeStudioTranscription(job) {
     resetStudioSelection();
     markStudioDirty();
     if (state.view === 'studio') render();
-    showToast(`Studio transcript ready: ${result.segments.length} lines.`, 'success', 5000);
+    showToast(`Studio transcript ready: ${result.segments.length} lines.`, 'success', 5000, 'done');
   } catch (error) {
     showToast(error.message || String(error), 'error', 7000);
   }
@@ -3250,7 +3339,7 @@ function addStudioClip() {
   state.studio.inspectorTab = 'clips';
   markStudioDirty();
   render();
-  showToast('Range added to the clip list.', 'success', 2600);
+  showToast('Range added to the clip list.', 'success', 2600, 'drop');
 }
 
 function removeStudioClip(id) {
@@ -3258,6 +3347,7 @@ function removeStudioClip(id) {
   if (!project) return;
   project.clips = project.clips.filter((clip) => clip.id !== id);
   markStudioDirty();
+  playSound('remove');
   render();
 }
 
@@ -3270,6 +3360,7 @@ function moveStudioClip(id, direction) {
   const [clip] = project.clips.splice(index, 1);
   project.clips.splice(target, 0, clip);
   markStudioDirty();
+  playSound('pick');
   render();
 }
 
@@ -3308,7 +3399,7 @@ async function renderStudioClips() {
     openQueue();
     updateQueueBadge();
     renderQueue();
-    showToast(`${outputCount} Studio file${outputCount === 1 ? '' : 's'} queued.`, 'success');
+    showToast(`${outputCount} Studio file${outputCount === 1 ? '' : 's'} queued.`, 'success', undefined, 'stamp');
   } catch (error) {
     showToast(error.message || String(error), 'error', 7000);
   } finally {
@@ -3612,7 +3703,7 @@ async function startTool(tool) {
     openQueue();
     updateQueueBadge();
     renderQueue();
-    showToast(`${specs.length} job${specs.length === 1 ? '' : 's'} queued.`, 'success');
+    showToast(`${specs.length} job${specs.length === 1 ? '' : 's'} queued.`, 'success', undefined, 'stamp');
   } catch (error) {
     showToast(error.message || String(error), 'error');
   } finally {
@@ -3663,7 +3754,7 @@ function handleViewChange(event) {
   const target = event.target.closest('[data-option], [data-algorithm], [data-studio-output], [data-studio-style], [data-studio-language], [data-studio-export-format], [data-setting]');
   if (!target) return;
   if (target.dataset.setting) {
-    updateQueueSetting(target);
+    updateSetting(target);
     return;
   }
   if (updateStudioControl(target)) {
@@ -3678,12 +3769,13 @@ function handleViewChange(event) {
   if (target.dataset.rerender === 'true') render();
 }
 
-async function updateQueueSetting(target) {
+async function updateSetting(target) {
   const key = target.dataset.setting;
-  if (!['jobConcurrency', 'notifyOnFailure'].includes(key)) return;
-  const value = key === 'jobConcurrency' ? Number(target.value) : target.checked;
+  if (!['jobConcurrency', 'notifyOnFailure', 'soundLevel'].includes(key)) return;
+  const value = key === 'jobConcurrency' ? Number(target.value) : key === 'soundLevel' ? target.value : target.checked;
   const previous = state.settings;
   state.settings = { ...state.settings, [key]: value };
+  if (key === 'soundLevel') playSound('done');
   updateQueueBadge();
   renderQueue();
   try {
@@ -3733,6 +3825,7 @@ function dropCategoryLabel(category) {
 }
 
 function closeSmartDropPicker() {
+  if (state.dropPicker) playSound('close');
   state.dropPicker = null;
   const overlay = $('#smart-drop-overlay');
   if (overlay) overlay.hidden = true;
@@ -3790,6 +3883,7 @@ function showSmartDropPicker(paths, files) {
     selected: suggestions[0].tool
   };
   hideDropOverlay();
+  playSound('open');
   renderSmartDropPicker();
 }
 
@@ -3817,6 +3911,7 @@ function showDropOverlay() {
   if (state.legalGateOpen) return;
   const overlay = $('#drop-overlay');
   if (!overlay || state.dropPicker) return;
+  if (overlay.hidden) playSound('open');
   state.draggingFiles = true;
   overlay.hidden = false;
 }
@@ -3910,7 +4005,24 @@ function clearResults(tool) {
   render();
 }
 
-let queueOpeningTimer = null;
+let shownJobIds = new Set(); // cards already on the queue page
+const cardMotion = new Map(); // job id -> the animation its card is playing and when it began
+const CARD_MOTION_MS = 900;
+
+// The queue can render again mid-animation, so each card resumes from where it was instead of restarting.
+function jobCardMotion(id, index) {
+  if (!state.queueOpen) return { name: '', style: '' };
+  const now = performance.now();
+  if (!shownJobIds.has(id) && !cardMotion.has(id)) cardMotion.set(id, { name: 'arriving', startedAt: now, index: Math.min(index, 8) });
+  const motion = cardMotion.get(id);
+  if (!motion) return { name: '', style: '' };
+  const elapsed = Math.round(now - motion.startedAt);
+  if (elapsed > CARD_MOTION_MS) {
+    cardMotion.delete(id);
+    return { name: '', style: '' };
+  }
+  return { name: motion.name, style: `style="--i:${motion.index};--elapsed:${elapsed}ms"` };
+}
 
 function openQueue() {
   if (state.legalGateOpen) return;
@@ -3921,20 +4033,16 @@ function openQueue() {
   queueDrawer.setAttribute('aria-hidden', 'false');
   queueOverlay.setAttribute('aria-hidden', 'false');
   if (!wasOpen) {
-    queueDrawer.classList.remove('opening');
-    void queueDrawer.offsetWidth;
-    queueDrawer.classList.add('opening');
-    clearTimeout(queueOpeningTimer);
-    queueOpeningTimer = setTimeout(() => queueDrawer.classList.remove('opening'), 520);
+    playSound('open');
+    shownJobIds.clear();
+    cardMotion.clear();
   }
   renderQueue();
 }
 
 function closeQueue() {
+  if (state.queueOpen) playSound('close');
   state.queueOpen = false;
-  queueDrawer.classList.remove('opening');
-  clearTimeout(queueOpeningTimer);
-  queueOpeningTimer = null;
   queueDrawer.classList.remove('open');
   queueOverlay.classList.remove('open');
   queueDrawer.setAttribute('aria-hidden', 'true');
@@ -3966,9 +4074,13 @@ function updateQueueBadge() {
   const counts = jobCounts();
   const badge = document.getElementById('queue-badge');
   if (badge) {
-    badge.textContent = String(counts.active || counts.total);
+    const label = String(counts.active || counts.total);
+    const changed = badge.textContent !== label;
+    badge.textContent = label;
     badge.classList.toggle('hidden', counts.total === 0);
+    if (changed) playAnimation(badge, 'bump');
   }
+  $('#queue-button')?.classList.toggle('working', [...state.jobs.values()].some((job) => job.status === 'running'));
   const summary = document.getElementById('queue-summary');
   if (summary) {
     const slots = configuredConcurrency();
@@ -4022,7 +4134,7 @@ async function resumeJob(job) {
     const updated = await api.resumeJob(job.id, password, options);
     state.jobs.set(updated.id, updated);
     await refreshJobs();
-    showToast(`${job.label} resumed.`, 'success');
+    showToast(`${job.label} resumed.`, 'success', undefined, 'stamp');
   } catch (error) {
     showToast(error.message || String(error), 'error', 7000);
   }
@@ -4048,7 +4160,7 @@ async function retryJob(job) {
     state.jobs.set(next.id, next);
     await refreshJobs();
     openQueue();
-    showToast(`${job.label} queued again.`, 'success');
+    showToast(`${job.label} queued again.`, 'success', undefined, 'stamp');
   } catch (error) {
     showToast(error.message || String(error), 'error', 7000);
   }
@@ -4079,7 +4191,8 @@ async function clearFinishedJobs() {
     }
     applyJobSnapshots(result?.jobs);
     state.history = [];
-    renderQueue();
+    playSound('remove');
+    renderQueue(true);
     updateQueueBadge();
     if (['home', 'settings'].includes(state.view)) render();
   } catch (error) {
@@ -4088,7 +4201,35 @@ async function clearFinishedJobs() {
   }
 }
 
-function renderQueue() {
+function jobProgress(job) {
+  return Math.max(0, Math.min(100, Math.round(Number(job.progress) || 0)));
+}
+
+function jobMetricsMarkup(job) {
+  const speed = formatJobSpeed(job.speed);
+  const eta = formatJobEta(job.etaMs);
+  if (!speed && !eta) return '';
+  return `<div class="job-metrics">${speed ? `<span>${escapeHtml(speed)}</span>` : ''}${eta ? `<span>~${escapeHtml(eta)} left</span>` : ''}</div>`;
+}
+
+// Progress arrives many times a second. Editing the card in place lets its bar glide
+// and keeps hover and focus, which a full render would reset. Returns false if a render is needed.
+function updateRunningCard(job, previous) {
+  if (job.status !== 'running' || previous?.status !== 'running') return false;
+  if (job.error || (job.outputPaths || []).length !== (previous.outputPaths || []).length) return false;
+  const card = [...document.querySelectorAll('#queue-list .job-card')].find((element) => element.dataset.flip === job.id);
+  const wrap = card?.querySelector('.job-progress-wrap');
+  if (!wrap) return false;
+  const progress = jobProgress(job);
+  card.querySelector('.job-message').textContent = job.message || '';
+  wrap.querySelector('.job-progress span').style.width = `${progress}%`;
+  wrap.querySelector('.job-percent').textContent = `${progress}%`;
+  card.querySelector('.job-metrics')?.remove();
+  wrap.insertAdjacentHTML('afterend', jobMetricsMarkup(job));
+  return true;
+}
+
+function renderQueue(dropRemoved = false) {
   const list = document.getElementById('queue-list');
   if (!list) return;
   const allJobs = [...state.jobs.values()];
@@ -4120,21 +4261,21 @@ function renderQueue() {
       : state.queueFilter === 'finished'
         ? ['No finished jobs yet', 'Completed, cancelled, and failed jobs will appear here.', 'check']
         : ['Your queue is clear', 'Start a conversion, download, or file tool to see live progress here.', 'queue'];
-    list.innerHTML = `<div class="queue-empty"><div class="queue-empty-icon"><span class="nav-icon">${icon(empty[2])}</span></div><strong>${empty[0]}</strong><span>${empty[1]}</span></div>`;
+    const emptyMarkup = `<div class="queue-empty"><div class="queue-empty-icon"><span class="nav-icon">${icon(empty[2])}</span></div><strong>${empty[0]}</strong><span>${empty[1]}</span></div>`;
+    renderWithMotion(list, () => { list.innerHTML = emptyMarkup; }, dropRemoved);
+    shownJobIds = new Set(allJobs.map((job) => job.id));
     updateQueueBadge();
     return;
   }
 
-  list.innerHTML = filtered.map((job) => {
+  const markup = filtered.map((job, index) => {
     const cancellable = ['queued', 'paused', 'running'].includes(job.status);
     const hasProgress = ['queued', 'paused', 'running', 'cancelling'].includes(job.status);
-    const progress = Math.max(0, Math.min(100, Math.round(Number(job.progress) || 0)));
+    const progress = jobProgress(job);
     const toolColor = TOOL_COLORS[job.tool] || 'var(--lime)';
-    const speed = formatJobSpeed(job.speed);
-    const eta = formatJobEta(job.etaMs);
-    const metrics = [speed ? `<span>${escapeHtml(speed)}</span>` : '', eta ? `<span>~${escapeHtml(eta)} left</span>` : ''].filter(Boolean).join('');
+    const motion = jobCardMotion(job.id, index);
     const outputs = (job.outputPaths || []).map((outputPath) => `<div class="job-output"><span class="nav-icon">${icon('file')}</span><span class="name" title="${escapeHtml(outputPath)}">${escapeHtml(baseName(outputPath))}</span><button data-action="open-output" data-path="${escapeHtml(outputPath)}">Open</button><button data-action="reveal-output" data-path="${escapeHtml(outputPath)}">Show</button></div>`).join('');
-    return `<div class="job-card ${escapeHtml(job.status)}">
+    return `<div class="job-card ${escapeHtml(job.status)} ${motion.name}" data-flip="${escapeHtml(job.id)}" ${motion.style}>
       <div class="job-top">
         <span class="tool-icon" style="--icon-color:${toolColor}">${icon(toolIcon(job.tool))}</span>
         <div class="job-copy">
@@ -4144,7 +4285,7 @@ function renderQueue() {
         <span class="status-pill ${escapeHtml(job.status)}">${escapeHtml(job.status)}</span>
       </div>
       ${hasProgress ? `<div class="job-progress-wrap"><div class="job-progress"><span style="width:${progress}%"></span></div><span class="job-percent">${progress}%</span></div>` : ''}
-      ${metrics ? `<div class="job-metrics">${metrics}</div>` : ''}
+      ${jobMetricsMarkup(job)}
       ${job.error ? `<div class="job-error">${escapeHtml(job.error)}</div>` : ''}
       ${outputs ? `<div class="job-outputs">${outputs}</div>` : ''}
       <div class="job-actions">
@@ -4157,6 +4298,8 @@ function renderQueue() {
       </div>
     </div>`;
   }).join('');
+  renderWithMotion(list, () => { list.innerHTML = markup; }, dropRemoved);
+  shownJobIds = new Set(allJobs.map((job) => job.id));
   updateQueueBadge();
 }
 
@@ -4166,7 +4309,10 @@ function handleJobUpdate(job) {
   const isStudioTranscriptJob = Boolean(studioTranscriptId && job.id === studioTranscriptId);
   state.jobs.set(job.id, job);
   updateQueueBadge();
-  if (state.queueOpen) renderQueue();
+  if (state.queueOpen && !updateRunningCard(job, previous)) {
+    if (previous && previous.status !== job.status && isFinishedJob(job)) cardMotion.set(job.id, { name: 'stamped', startedAt: performance.now(), index: 0 });
+    renderQueue();
+  }
 
   if (previous?.status === job.status) return;
   if (job.status === 'succeeded') {
@@ -4190,9 +4336,9 @@ function handleJobUpdate(job) {
       };
       state.dictation.error = '';
       if (state.view === 'dictation') render();
-      showToast('Dictation transcript is ready.', 'success', 5000);
+      showToast('Dictation transcript is ready.', 'success', 5000, 'done');
     } else {
-      showToast(job.data ? `${job.label}: results ready.` : `${job.label}: finished.`, 'success');
+      showToast(job.data ? `${job.label}: results ready.` : `${job.label}: finished.`, 'success', undefined, 'done');
     }
     api.getHistory().then((history) => {
       state.history = history;
@@ -4494,12 +4640,13 @@ function microphoneErrorMessage(error) {
 async function startDictation() {
   if (state.legalGateOpen) return;
   const dictation = state.dictation;
-  if (dictation.recording || dictation.busy) return;
+  if (dictation.recording || dictation.starting || dictation.busy) return;
   if (!state.status?.tools?.speech?.available) {
     showToast('Whisper is not ready. Open Settings to check it.', 'error');
     return;
   }
   dictation.error = '';
+  dictation.starting = true;
   try {
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Microphone capture is not available in this build.');
     const stream = await navigator.mediaDevices.getUserMedia({
@@ -4512,6 +4659,9 @@ async function startDictation() {
     const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
     dictation.stream = stream;
     dictation.recorder = recorder;
+    // Let the cue finish before the recorder opens, so it is not part of the recording.
+    const cueMs = sounds.playNow('record');
+    if (cueMs) await new Promise((resolve) => setTimeout(resolve, cueMs + 60));
     dictation.chunks = [];
     dictation.elapsed = 0;
     dictation.startedAt = Date.now();
@@ -4542,6 +4692,8 @@ async function startDictation() {
     dictation.error = microphoneErrorMessage(error);
     render();
     showToast(dictation.error, 'error', 8000);
+  } finally {
+    dictation.starting = false;
   }
 }
 
@@ -4562,6 +4714,7 @@ async function stopDictation() {
   });
   try { recorder.stop(); } catch { /* recorder may already be stopping */ }
   await stopped;
+  playSound('stop');
   try { dictation.stream?.getTracks().forEach((track) => track.stop()); } catch { /* already stopped */ }
   dictation.stream = null;
   dictation.recorder = null;
@@ -4619,7 +4772,7 @@ async function transcribeDictation(recordingPath) {
     openQueue();
     updateQueueBadge();
     renderQueue();
-    showToast('Dictation queued for local transcription.', 'success');
+    showToast('Dictation queued for local transcription.', 'success', undefined, 'stamp');
   } catch (error) {
     dictation.busy = false;
     dictation.error = error.message || String(error);
@@ -4649,7 +4802,8 @@ function handleAction(actionTarget, event) {
         resetStudioSelection();
         clearStudioRecovery().catch(() => {});
       }
-      render();
+      playSound('remove');
+      renderWithMotion(viewEl, render, true);
       break;
     case 'start-tool': startTool(tool); break;
     case 'yt-fetch': fetchYouTube(); break;
@@ -4822,6 +4976,29 @@ function bindWindowControls() {
   api.getWindowState().then(applyWindowState).catch(() => {});
 }
 
+// The chosen option gets a highlighter swipe. The change may have re-rendered the view,
+// so look up the control that replaced the one that was clicked.
+function markPicked(control) {
+  if (!control.checked) return;
+  const identity = (input) => JSON.stringify([input.type, input.name, input.value, { ...input.dataset }]);
+  const wanted = identity(control);
+  const live = control.isConnected ? control : [...document.querySelectorAll('input:checked')].find((input) => identity(input) === wanted);
+  playAnimation(live?.closest('label'), 'picked');
+}
+
+function bindFeedback() {
+  // Capture phase, so handlers that stop the event still get their tap. A handler that asks for
+  // a more specific sound in the same gesture replaces it.
+  document.addEventListener('click', (event) => {
+    if (event.target.closest('button:not(.win-btn), a[href], .dropzone, .update-dropzone')) playSound('tap');
+  }, true);
+  document.addEventListener('change', (event) => {
+    if (!event.target.matches('input[type="checkbox"], input[type="radio"], select')) return;
+    playSound('pick');
+    markPicked(event.target);
+  });
+}
+
 function bindEvents() {
   bindWindowControls();
   document.addEventListener('click', (event) => {
@@ -4853,6 +5030,7 @@ function bindEvents() {
     if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove('drag-over');
   });
   viewEl.addEventListener('drop', handleDrop);
+  bindFeedback();
   viewEl.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
     const zone = event.target.closest('.update-dropzone');

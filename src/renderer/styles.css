@@ -245,8 +245,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .eyebrow { margin-bottom: 3px; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted-2); }
 h1, h2, h3, p { margin: 0; }
 .topbar h1 { font-size: 23px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600; }
-.topbar h1.title-in { animation: title-in 180ms ease; }
-@keyframes title-in { from { opacity: 0; } to { opacity: 1; } }
+.topbar h1.title-in { animation: title-in 380ms var(--ease); }
+@keyframes title-in { from { opacity: 0.2; clip-path: inset(-20% 100% -20% 0); } to { opacity: 1; clip-path: inset(-20% -4% -20% 0); } }
 .topbar-actions { display: flex; align-items: center; gap: 4px; -webkit-app-region: no-drag; }
 .topbar-divider { width: 1px; height: 18px; margin: 0 6px; background: var(--line); }
 .status-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--success); }
@@ -870,14 +870,12 @@ h1, h2, h3, p { margin: 0; }
   font-size: 14px;
   line-height: 1.45;
   pointer-events: auto;
-  animation: toast-in 160ms ease;
-  transition: opacity 160ms ease, transform 160ms ease;
+  animation: toast-in 320ms var(--ease);
 }
 .toast.error { border-color: rgba(239, 128, 128, 0.25); }
 .toast.success { border-color: rgba(127, 214, 160, 0.2); }
 .toast .nav-icon { width: 15px; height: 15px; margin-top: 1px; color: var(--lime); flex-basis: 15px; }
 .toast.error .nav-icon { color: var(--danger); }
-@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 .hidden { display: none !important; }
 .mono { font-family: var(--mono); }
@@ -1179,7 +1177,6 @@ kbd {
   border-radius: var(--radius-lg);
   background: var(--panel);
   box-shadow: 0 20px 55px rgba(74, 58, 34, 0.24);
-  animation: command-in 120ms ease-out;
 }
 @keyframes command-in { from { opacity: 0; } to { opacity: 1; } }
 .command-search { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 15px; border-bottom: 1px solid var(--line); }
@@ -1211,7 +1208,6 @@ kbd {
   border-radius: var(--radius-md);
   background: var(--panel);
   box-shadow: 0 16px 44px rgba(74, 58, 34, 0.2);
-  animation: command-in 120ms ease-out;
 }
 .recipe-popover-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 2px 2px 10px; }
 .recipe-popover-head h2 { font-size: 16px; font-weight: 650; }
@@ -1606,7 +1602,6 @@ body.legal-locked .app-shell { filter: blur(4px) saturate(0.75); pointer-events:
   transition: background-color 200ms, box-shadow 200ms, transform 200ms var(--ease);
 }
 .tool-card:hover { background-color: var(--panel-raised); box-shadow: var(--shadow); --edge: var(--ink); transform: translateY(-1px); }
-.tool-card:active { transform: none; }
 .tool-card strong { margin-top: 10px; font: 600 20px/1.2 var(--display); color: var(--ink); }
 .tool-card span:not(.tool-icon) { font: italic 13.5px/1.4 var(--font); color: var(--muted); }
 .tool-icon { border: 0; border-radius: var(--blot); background: color-mix(in srgb, var(--icon-color, var(--ink)) 10%, transparent); color: var(--icon-color, var(--text-soft)); }
@@ -1783,7 +1778,7 @@ kbd { font: 11px/16px var(--mono); border: 1px solid var(--line-strong); border-
 .toast.success::after { background: var(--success); }
 .toast.error { color: var(--red-ink); --edge: color-mix(in srgb, var(--danger) 65%, transparent); }
 .toast.error::after { background: var(--danger); }
-@keyframes toast-in { from { opacity: 0; transform: translateY(8px) rotate(-0.6deg); } to { opacity: 1; transform: rotate(-0.6deg); } }
+@keyframes toast-in { from { opacity: 0; transform: translateX(60px) rotate(2.5deg); } 70% { opacity: 1; transform: translateX(-4px) rotate(-1.1deg); } to { transform: rotate(-0.6deg); } }
 
 /* ---------- command palette ---------- */
 .command-search { border-bottom: 0; background: url(ink/rule.svg) left bottom / 100% 5px no-repeat; }
@@ -1887,7 +1882,8 @@ kbd { font: 11px/16px var(--mono); border: 1px solid var(--line-strong); border-
   }
   .nav-item:hover, .nav-item:active,
   .tool-card:hover, .tool-card:active,
-  .tool-card:hover .tool-icon,
+  .nav-item:hover .nav-icon, .tool-card:hover .tool-icon,
+  .dropzone:hover .dropzone-icon, .update-dropzone:hover .update-dropzone-icon,
   .file-row:hover,
   .topbar-utility:hover, .topbar-utility:active { transform: none; }
   .settings-nav-item:hover .nav-icon, .settings-nav-item.active .nav-icon,
@@ -2030,3 +2026,106 @@ kbd { font: 11px/16px var(--mono); border: 1px solid var(--line-strong); border-
 .segmented input:focus-visible + span, .quality-choice input:focus-visible + span, .check-pill input:focus-visible + span {
   outline: 1.5px dashed var(--ink-line); outline-offset: 1px; box-shadow: none;
 }
+
+/* ==========================================================================
+   Motion: paper slides, ink draws, stamps land. Things move because something
+   happened (a press, a file landing, a job finishing), never because a page
+   opened. Views re-render often, so one-off animations hang on classes that
+   app.js adds for a single render (landing, arriving, stamped, picked).
+   ========================================================================== */
+@keyframes pen-draw { from { stroke-dasharray: 1 1.2; stroke-dashoffset: 1; } to { stroke-dasharray: 1 1.2; stroke-dashoffset: 0; } }
+@keyframes pen-scribble { 0% { stroke-dashoffset: 1; } 55%, 78% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1; } }
+@keyframes ink-in { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes blot-pop { 0% { transform: scale(0.5); } 55% { transform: scale(1.3); } 100% { transform: scale(1); } }
+@keyframes slip-in { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(-10px) rotate(-0.5deg); } }
+@keyframes nib-bob { from { transform: translateY(2px); } to { transform: translateY(-4px); } }
+@keyframes head-shake { 20%, 60% { transform: rotate(-14deg); } 40%, 80% { transform: rotate(14deg); } }
+
+/* ---------- presses ---------- */
+.nav-item:active, .ghost-button:active:not(:disabled), .queue-button:active, .topbar-utility:active,
+.job-actions button:active, .job-output button:active, .file-actions button:active:not(:disabled) { transform: translateY(1px); }
+.tool-card:active { transform: translateY(1px) scale(0.99); transition-duration: 60ms; }
+
+/* ---------- icons: tilt under the pointer, redrawn by the pen when chosen ---------- */
+.nav-item .nav-icon, .tool-card .tool-icon, .dropzone-icon, .update-dropzone-icon { transition: transform 220ms var(--ease); }
+.nav-item:hover .nav-icon { transform: rotate(-7deg) scale(1.1); }
+.tool-card:hover .tool-icon { transform: rotate(-5deg) scale(1.07); }
+.dropzone:hover .dropzone-icon, .update-dropzone:hover .update-dropzone-icon { transform: translateY(-3px) rotate(-4deg); }
+.nav-item.active .nav-icon svg > *, .tool-card:hover .tool-icon svg > * { animation: pen-draw 480ms var(--ease); }
+
+/* ---------- choices: the highlighter swipes across, the tick is written in ---------- */
+@keyframes highlight-in {
+  from { background: linear-gradient(var(--highlight), var(--highlight)) left / 0% 100% no-repeat transparent; }
+  to { background: linear-gradient(var(--highlight), var(--highlight)) left / 100% 100% no-repeat transparent; }
+}
+.picked input:checked + span, .smart-drop-tool.picked.selected { animation: highlight-in 320ms var(--ease); }
+.check-pill.picked input:checked + span::before { animation: ink-in 280ms var(--ease) 60ms backwards; }
+.legal-ack.picked input:checked { animation: blot-pop 280ms var(--ease); }
+
+/* the bold line is ruled over the light one as a field takes focus */
+.field input:focus:not([type="checkbox"]):not([type="radio"]) {
+  background: url(ink/rule-bold.svg) left bottom / 100% 5px no-repeat, url(ink/rule.svg) left bottom / 100% 5px no-repeat;
+  animation: rule-in 300ms var(--ease);
+}
+@keyframes rule-in { from { background-size: 0% 5px, 100% 5px; } }
+
+/* dropdown cards slide out from under their field */
+.field select::picker(select), .settings-select::picker(select), .studio-compact-field select::picker(select) {
+  opacity: 0; transform: translateY(-6px);
+  transition: opacity 150ms ease, transform 180ms var(--ease), display 180ms allow-discrete, overlay 180ms allow-discrete;
+}
+.field select:open::picker(select), .settings-select:open::picker(select), .studio-compact-field select:open::picker(select) { opacity: 1; transform: none; }
+@starting-style {
+  .field select:open::picker(select), .settings-select:open::picker(select), .studio-compact-field select:open::picker(select) { opacity: 0; transform: translateY(-6px); }
+}
+
+/* ---------- sheets: palette, recipes, drops ---------- */
+.command-overlay.open, .smart-drop-overlay:not([hidden]), .drop-overlay:not([hidden]) { animation: command-in 160ms ease-out; }
+.command-dialog, .smart-drop-dialog, .recipe-popover, .drop-overlay-card { animation: sheet-in 220ms var(--ease); }
+.drop-overlay-icon svg, .dropzone.drag-over .dropzone-icon svg, .update-dropzone.drag-over .update-dropzone-icon svg {
+  animation: nib-bob 520ms ease-in-out infinite alternate;
+}
+
+/* ---------- files: slips land on the pile and fall off it ---------- */
+.dropzone.landed .dropzone-icon { animation: blot-pop 380ms var(--ease); }
+.file-row.landing { animation: slip-in 280ms var(--ease) calc(var(--i) * 40ms) backwards; }
+.file-row.landing .file-kind svg > * { animation: pen-draw 420ms var(--ease) calc(var(--i) * 40ms + 140ms) backwards; }
+.falling-slip { position: fixed !important; z-index: 90; margin: 0; background-color: var(--panel-raised); pointer-events: none; animation: none !important; }
+
+/* ---------- queue: cards are dealt in, working jobs scribble, finished ones are stamped ---------- */
+.job-card.arriving { animation: slip-in 280ms var(--ease) calc(var(--i) * 40ms - var(--elapsed)) backwards; }
+.job-card.stamped { animation: stamp-thud 260ms ease-out calc(170ms - var(--elapsed)); }
+.job-card.stamped .status-pill { transform-origin: 80% 50%; animation: stamp-down 420ms ease-out calc(0ms - var(--elapsed)) backwards; }
+@keyframes stamp-down {
+  0% { opacity: 0; transform: rotate(-12deg) scale(2.4); }
+  42% { opacity: 1; transform: rotate(-1.4deg) scale(0.9); }
+  68% { transform: rotate(-1.4deg) scale(1.06); }
+  100% { transform: rotate(-1.4deg) scale(1); }
+}
+@keyframes stamp-thud { 30% { transform: translateY(2.5px) rotate(0.3deg); } 65% { transform: translateY(-1px); } }
+.job-card.running .tool-icon svg > *, .queue-button.working .nav-icon svg > * { stroke-dasharray: 1 1.2; animation: pen-scribble 2.4s ease-in-out infinite; }
+.queue-badge.bump { animation: blot-pop 380ms var(--ease); }
+/* the hatching creeps along while a job works, a few frames a second like a flip book */
+.job-card.running .job-progress span { position: relative; overflow: hidden; background: none; }
+.job-card.running .job-progress span::after {
+  content: ""; position: absolute; inset: 0 0 0 -10px;
+  background: repeating-linear-gradient(-58deg, var(--ink) 0 1.4px, transparent 1.4px 4px);
+  animation: hatch-creep 900ms steps(6) infinite;
+}
+@keyframes hatch-creep { to { transform: translateX(calc(4px / sin(58deg))); } } /* one hatch line over, so the loop is seamless */
+
+/* ---------- toasts ---------- */
+.toast.success .nav-icon svg > * { animation: pen-draw 420ms var(--ease) 180ms backwards; }
+.toast.error .nav-icon { animation: head-shake 420ms ease-in-out 220ms; }
+.toast.leaving { animation: toast-out 220ms ease-in forwards; }
+@keyframes toast-out { from { transform: rotate(-0.6deg); } to { opacity: 0; transform: translateX(60px) rotate(2deg); } }
+
+/* ---------- dictation: ink rings spread while the microphone is open ---------- */
+.dictation-orb.recording { position: relative; }
+.dictation-orb.recording::before, .dictation-orb.recording::after {
+  content: ""; position: absolute; inset: -1.4px; border: 1.4px solid var(--danger); border-radius: inherit;
+  opacity: 0; pointer-events: none; animation: ink-ring 2.4s ease-out infinite;
+}
+.dictation-orb.recording::after { animation-delay: 1.2s; }
+@keyframes ink-ring { from { opacity: 0.6; transform: scale(1); } to { opacity: 0; transform: scale(1.4) rotate(24deg); } }
