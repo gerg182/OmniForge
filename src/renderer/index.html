@@ -107,7 +107,7 @@
           </div>
           <div class="topbar-notice legal" role="note" aria-label="Acceptable use warning" title="You are responsible for copyright, YouTube terms, privacy and consent, encryption/export, and data-destruction laws. Never bypass DRM or access controls, remove rights information you do not control, or destroy evidence.">
             <span class="nav-icon" data-icon="alert"></span>
-            <span class="topbar-notice-text"><strong>Legal warning:</strong> <span class="topbar-notice-detail">use only files and media you have the right to process.</span></span>
+            <span class="topbar-notice-text"><strong>Legal warning:</strong> <span class="topbar-notice-detail">use only files you have the right to process.</span></span>
             <button class="topbar-notice-link" data-action="open-legal"><span class="link-long">Legal details</span><span class="link-short">Legal</span></button>
           </div>
         </div>
@@ -147,10 +147,13 @@
       </div>
 
     </div>
-    <div class="queue-tabs" role="tablist" aria-label="Filter jobs">
-      <button data-queue-filter="all" class="active">All <span id="queue-count-all">0</span></button>
-      <button data-queue-filter="active">Active <span id="queue-count-active">0</span></button>
-      <button data-queue-filter="finished">Finished <span id="queue-count-finished">0</span></button>
+    <div class="field queue-filter">
+      <label for="queue-filter">Show</label>
+      <select class="select" id="queue-filter">
+        <option value="all" selected>All jobs (0)</option>
+        <option value="active">Active (0)</option>
+        <option value="finished">Finished (0)</option>
+      </select>
     </div>
     <div class="queue-list" id="queue-list"></div>
     <div class="queue-footer">

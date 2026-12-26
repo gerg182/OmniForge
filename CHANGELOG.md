@@ -2,6 +2,23 @@
 
 All notable changes to OmniForge are documented here.
 
+## 1.13.0 - 2026-12-26
+
+### Changed
+
+- Every selection menu is now the same drop-down. Button rows, cards, and tabs for picking a mode, quality, output format, preview shape, creator workflow, framing, caption look, dropped-file tool, or job filter all became the menu that formats and languages already used.
+- Lists where several options can be ticked, such as hash types and output shapes, use a matching drop-down with tick boxes that stays open while you tick.
+- Clip from Transcript has one Preview shape menu in place of the aspect buttons and the creator board, which both set the same thing. Shapes in your output are listed first.
+- After you pick an option with the keyboard, focus stays on that menu, and Escape closes an open menu before the dialog or queue behind it.
+- Settings shows short version numbers for the local tools. The full build text appears when you hover.
+
+### Fixed
+
+- File Checksums now calculates the hash types you tick. MD5 and SHA-1 were ignored, so it always returned SHA-256 only.
+- Clip from Transcript: menus in the Output tab no longer have a line through their text, the preview buttons no longer overlap or run off the panel, "Visible captions" fits on one line, and long file names no longer push the Replace button out of view.
+- Add Audio no longer stretches past the window when a file has a long name.
+- The legal notice in the top bar is no longer cut off at the default window size.
+
 ## 1.12.1 - 2026-12-25
 
 ### Fixed

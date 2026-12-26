@@ -108,9 +108,9 @@ const STUDIO_RATIOS = [
 ];
 
 const STUDIO_FRAMING_MODES = [
-  { id: 'fill', label: 'Fill', description: 'Crop to fill the frame.' },
-  { id: 'fit', label: 'Fit', description: 'Keep the whole frame with letterboxing.' },
-  { id: 'blur', label: 'Blur', description: 'Fill the frame with a blurred backdrop.' }
+  { id: 'fill', label: 'Fill', hint: 'crops the edges' },
+  { id: 'fit', label: 'Fit', hint: 'adds black bars' },
+  { id: 'blur', label: 'Blur', hint: 'blurred backdrop' }
 ];
 
 const STUDIO_CAPTION_FONTS = ['Segoe UI', 'Arial', 'Verdana', 'Georgia', 'Impact', 'Consolas', 'Comic Sans MS'];
@@ -955,14 +955,27 @@ function renderStartBar(tool, label, note, disabled) {
   </div>`;
 }
 
+const QUALITY_CHOICES = [
+  { value: 'high', label: 'Best quality', hint: 'larger file' },
+  { value: 'balanced', label: 'Balanced', hint: 'recommended' },
+  { value: 'small', label: 'Smallest file', hint: 'most compact' }
+];
+
 function qualityPicker(tool, selected) {
-  const choices = [
-    { value: 'high', label: 'Best quality', hint: 'Larger file' },
-    { value: 'balanced', label: 'Balanced', hint: 'Recommended' },
-    { value: 'small', label: 'Smallest file', hint: 'Most compact' }
-  ];
-  return `<div class="quality-picker" role="radiogroup" aria-label="Quality">${choices.map((choice) => `<label class="quality-choice"><input type="radio" name="quality-${tool}" value="${choice.value}" data-tool="${tool}" data-option="quality" ${String(selected) === choice.value ? 'checked' : ''}><span><strong>${choice.label}</strong><small>${choice.hint}</small></span></label>`).join('')}</div>`;
+  return `<select class="select" data-tool="${tool}" data-option="quality">${selectOptions(QUALITY_CHOICES, selected)}</select>`;
 }
+
+// The drop-down for menus where several options can be ticked. It looks like every other .select and stays open while you tick.
+function tickDropdown({ id, label, items, empty }) {
+  const summary = items.filter((item) => item.checked).map((item) => item.label).join(', ') || empty;
+  return `<button type="button" class="select" popovertarget="${id}" aria-label="${escapeHtml(`${label}: ${summary}`)}"><span>${escapeHtml(summary)}</span></button>
+    <div class="select-menu" id="${id}" popover role="group" aria-label="${escapeHtml(label)}">${items.map((item) => `<label><input type="checkbox" ${item.attributes} ${item.checked ? 'checked' : ''}><span>${escapeHtml(item.label)}${item.hint ? ` — ${escapeHtml(item.hint)}` : ''}</span></label>`).join('')}</div>`;
+}
+
+const TRANSCRIPT_FORMATS = [
+  { value: 'txt', label: 'TXT', hint: 'plain text' },
+  { value: 'srt', label: 'SRT', hint: 'timed subtitles' }
+];
 
 function selectOptions(items, selected, placeholder) {
   const prefix = placeholder ? `<option value="">${escapeHtml(placeholder)}</option>` : '';
@@ -1021,14 +1034,13 @@ function renderYouTube() {
           <div class="form-grid" style="margin-top:16px">
             <div class="field">
               <label>Download as</label>
-              <div class="segmented">
-                <label><input type="radio" name="yt-mode" value="video" data-tool="youtube" data-option="mode" data-rerender="true" ${modeVideo ? 'checked' : ''}><span>Video · MP4</span></label>
-                <label><input type="radio" name="yt-mode" value="audio" data-tool="youtube" data-option="mode" data-rerender="true" ${!modeVideo ? 'checked' : ''}><span>Audio only</span></label>
-              </div>
+              <select class="select" data-tool="youtube" data-option="mode" data-rerender="true">${selectOptions([
+                { value: 'video', label: 'Video · MP4' }, { value: 'audio', label: 'Audio only' }
+              ], options.mode)}</select>
             </div>
-            ${modeVideo ? `<div class="field"><label>Quality</label><select data-tool="youtube" data-option="quality">${selectOptions([
+            ${modeVideo ? `<div class="field"><label>Quality</label><select class="select" data-tool="youtube" data-option="quality">${selectOptions([
               { value: 'best', label: 'Best available' }, { value: '1080', label: 'Up to 1080p' }, { value: '720', label: 'Up to 720p' }, { value: '480', label: 'Up to 480p' }
-            ], options.quality)}</select></div>` : `<div class="field"><label>Audio format</label><select data-tool="youtube" data-option="audioFormat">${selectOptions([
+            ], options.quality)}</select></div>` : `<div class="field"><label>Audio format</label><select class="select" data-tool="youtube" data-option="audioFormat">${selectOptions([
               { value: 'mp3', label: 'MP3' }, { value: 'm4a', label: 'M4A' }, { value: 'wav', label: 'WAV' }, { value: 'flac', label: 'FLAC' }, { value: 'opus', label: 'OPUS' }
             ], options.audioFormat)}</select></div>`}
           </div>
@@ -1061,11 +1073,10 @@ function renderConvert() {
         <div class="panel-head"><div><h2>Output settings</h2><p>Choose the format and quality for this batch.</p></div></div>
         <div class="panel-body">
           <div class="form-grid">
-            <div class="field full"><label>Convert to <span>${targetCategory === 'data' ? 'structured data' : 'media'}</span></label><select data-tool="convert" data-option="targetFormat" data-rerender="true">${formatGroups.map((group) => `<optgroup label="${escapeHtml(group.label)}">${group.formats.map((format) => `<option value="${format.value}" ${options.targetFormat === format.value ? 'selected' : ''}>${escapeHtml(format.label)} — ${escapeHtml(format.hint)}</option>`).join('')}</optgroup>`).join('')}</select>
-              <div class="field-note">${escapeHtml(target?.hint || 'FFmpeg will choose the best codec for this container.')}</div>
+            <div class="field full"><label>Convert to <span>${targetCategory === 'data' ? 'structured data' : 'media'}</span></label><select class="select" data-tool="convert" data-option="targetFormat" data-rerender="true">${formatGroups.map((group) => `<optgroup label="${escapeHtml(group.label)}">${group.formats.map((format) => `<option value="${format.value}" ${options.targetFormat === format.value ? 'selected' : ''}>${escapeHtml(format.label)} — ${escapeHtml(format.hint)}</option>`).join('')}</optgroup>`).join('')}</select>
             </div>
             ${targetCategory !== 'data' ? `<div class="field"><label>Quality</label>${qualityPicker('convert', options.quality)}</div>` : ''}
-            ${targetCategory === 'video' ? `<div class="field"><label>Maximum resolution</label><select data-tool="convert" data-option="resolution">${selectOptions([
+            ${targetCategory === 'video' ? `<div class="field"><label>Maximum resolution</label><select class="select" data-tool="convert" data-option="resolution">${selectOptions([
               { value: 'source', label: 'Keep source resolution' }, { value: '2160', label: '2160p / 4K' }, { value: '1080', label: '1080p' }, { value: '720', label: '720p' }, { value: '480', label: '480p' }, { value: '360', label: '360p' }
             ], options.resolution)}</select></div>` : ''}
             ${targetCategory === 'data' ? `<div class="field full"><div class="field-note">Supported data inputs: ${escapeHtml((state.status?.inputExtensions?.data || []).join(', ').toUpperCase())}. Nested values are preserved in JSON and YAML; CSV flattens objects to JSON text.</div></div>` : ''}
@@ -1092,17 +1103,13 @@ function renderCompress() {
       <div class="panel">
         <div class="panel-head"><div><h2>Compression strategy</h2><p>Target-size mode is approximate and works for video and audio.</p></div></div>
         <div class="panel-body">
-          <div class="field full" style="margin-bottom:14px">
-            <label>Mode</label>
-            <div class="segmented">
-              <label><input type="radio" name="compress-mode" value="quality" data-tool="compress" data-option="mode" data-rerender="true" ${options.mode !== 'size' ? 'checked' : ''}><span>Quality preset</span></label>
-              <label><input type="radio" name="compress-mode" value="size" data-tool="compress" data-option="mode" data-rerender="true" ${options.mode === 'size' ? 'checked' : ''}><span>Target file size</span></label>
-            </div>
-          </div>
           <div class="form-grid">
-            <div class="field"><label>Output format</label><select data-tool="compress" data-option="outputFormat"><option value="">Auto · match source</option>${state.status.formats.filter((group) => ['video', 'audio', 'image'].includes(group.id)).map((group) => `<optgroup label="${group.label}">${group.formats.map((format) => `<option value="${format.value}" ${options.outputFormat === format.value ? 'selected' : ''}>${format.label}</option>`).join('')}</optgroup>`).join('')}</select></div>
+            <div class="field"><label>Mode</label><select class="select" data-tool="compress" data-option="mode" data-rerender="true">${selectOptions([
+              { value: 'quality', label: 'Quality preset' }, { value: 'size', label: 'Target file size' }
+            ], options.mode)}</select></div>
             ${options.mode === 'size' ? `<div class="field"><label>Target size <span>megabytes</span></label><input type="number" min="1" step="1" value="${escapeHtml(options.targetSizeMB)}" data-tool="compress" data-option="targetSizeMB"><div class="field-note">Approximate output size in MB.</div></div>` : `<div class="field"><label>Quality</label>${qualityPicker('compress', options.quality)}</div>`}
-            <div class="field"><label>Maximum resolution</label><select data-tool="compress" data-option="resolution">${selectOptions([
+            <div class="field"><label>Output format</label><select class="select" data-tool="compress" data-option="outputFormat"><option value="">Auto · match source</option>${state.status.formats.filter((group) => ['video', 'audio', 'image'].includes(group.id)).map((group) => `<optgroup label="${group.label}">${group.formats.map((format) => `<option value="${format.value}" ${options.outputFormat === format.value ? 'selected' : ''}>${format.label}</option>`).join('')}</optgroup>`).join('')}</select></div>
+            <div class="field"><label>Maximum resolution</label><select class="select" data-tool="compress" data-option="resolution">${selectOptions([
               { value: 'source', label: 'Keep source resolution' }, { value: '2160', label: '2160p / 4K' }, { value: '1080', label: '1080p' }, { value: '720', label: '720p' }, { value: '480', label: '480p' }
             ], options.resolution)}</select></div>
           </div>
@@ -1132,7 +1139,7 @@ function renderTrim() {
           <div class="form-grid three">
             <div class="field"><label>Start time</label><input value="${escapeHtml(options.start)}" placeholder="00:00:00" data-tool="trim" data-option="start"><div class="field-note">Seconds or HH:MM:SS.</div></div>
             <div class="field"><label>End time</label><input value="${escapeHtml(options.end)}" placeholder="00:00:30" data-tool="trim" data-option="end"><div class="field-note">Optional.</div></div>
-            <div class="field"><label>Output format</label><select data-tool="trim" data-option="outputFormat">${audioVideoFormats.map((format) => `<option value="${format.value}" ${options.outputFormat === format.value ? 'selected' : ''}>${format.label}</option>`).join('')}</select></div>
+            <div class="field"><label>Output format</label><select class="select" data-tool="trim" data-option="outputFormat">${audioVideoFormats.map((format) => `<option value="${format.value}" ${options.outputFormat === format.value ? 'selected' : ''}>${format.label}</option>`).join('')}</select></div>
           </div>
           ${renderStartBar('trim', 'Trim files', 'The selected range is rendered into a new file.', state.files.trim.length === 0)}
         </div>
@@ -1156,14 +1163,14 @@ function renderAddAudio() {
         <div class="panel-body">
           ${renderDropzone('addaudio', 'Drop a video and an audio track', 'MP4 + MP3, or any common video and audio formats')}
           ${renderFileList('addaudio')}
-          <div class="file-add"><span class="file-count">${video ? `Video: ${escapeHtml(video.name)}` : 'Add a video'} · ${audio ? `Audio: ${escapeHtml(audio.name)}` : 'add an audio track'}</span></div>
+          <div class="file-add"><span class="file-count pair-summary">${video ? `Video: ${escapeHtml(video.name)}` : 'Add a video'} · ${audio ? `Audio: ${escapeHtml(audio.name)}` : 'add an audio track'}</span></div>
         </div>
       </div>
       <div class="panel">
         <div class="panel-head"><div><h2>Audio settings</h2><p>The picture is copied; only the new audio is re-encoded.</p></div></div>
         <div class="panel-body">
           <div class="form-grid">
-            <div class="field"><label>Audio bitrate</label><select data-tool="addaudio" data-option="audioBitrate">${selectOptions([
+            <div class="field"><label>Audio bitrate</label><select class="select" data-tool="addaudio" data-option="audioBitrate">${selectOptions([
               { value: '128', label: '128 kbps · smaller' },
               { value: '192', label: '192 kbps · balanced' },
               { value: '256', label: '256 kbps · higher' },
@@ -1183,7 +1190,7 @@ function renderRemoveAudio() {
   const files = state.files.removeaudio;
   const containerFormats = allFormats().filter((format) => format.category === 'video' && format.value !== 'gif');
   const containerChoices = [
-    { value: 'source', label: 'Match source', hint: 'Keep the original container when possible' },
+    { value: 'source', label: 'Match source', hint: 'same container when possible' },
     ...containerFormats
   ];
   const status = files.length ? `${files.length} ready` : 'No files';
@@ -1200,7 +1207,7 @@ function renderRemoveAudio() {
         <div class="panel-head"><div><h2>Output settings</h2><p>The picture is copied without re-encoding.</p></div></div>
         <div class="panel-body">
           <div class="form-grid">
-            <div class="field"><label>Output format</label><select data-tool="removeaudio" data-option="container">${selectOptions(containerChoices, options.container)}</select><div class="field-note">The picture is copied, so pick a container that supports the source codec. MKV accepts any codec.</div></div>
+            <div class="field"><label>Output format</label><select class="select" data-tool="removeaudio" data-option="container">${selectOptions(containerChoices, options.container)}</select><div class="field-note">The picture is copied, so pick a container that supports the source codec. MKV accepts any codec.</div></div>
           </div>
           ${renderStartBar('removeaudio', 'Remove audio', files.length ? 'A silent copy is saved for each video.' : 'Add at least one video first.', !files.length)}
         </div>
@@ -1234,9 +1241,9 @@ function renderJoin() {
         <div class="panel-head"><div><h2>Join settings</h2><p>Clips are converted to matching settings before joining.</p></div></div>
         <div class="panel-body">
           <div class="form-grid">
-            <div class="field"><label>Output format</label><select data-tool="join" data-option="outputFormat" data-rerender="true">${joinGroups.map((group) => `<optgroup label="${escapeHtml(group.label)}">${group.formats.map((format) => `<option value="${format.value}" ${options.outputFormat === format.value ? 'selected' : ''}>${format.label} — ${escapeHtml(format.hint)}</option>`).join('')}</optgroup>`).join('')}</select></div>
+            <div class="field"><label>Output format</label><select class="select" data-tool="join" data-option="outputFormat" data-rerender="true">${joinGroups.map((group) => `<optgroup label="${escapeHtml(group.label)}">${group.formats.map((format) => `<option value="${format.value}" ${options.outputFormat === format.value ? 'selected' : ''}>${format.label} — ${escapeHtml(format.hint)}</option>`).join('')}</optgroup>`).join('')}</select></div>
             <div class="field"><label>Quality</label>${qualityPicker('join', options.quality)}</div>
-            ${targetCategory === 'video' ? `<div class="field"><label>Maximum resolution</label><select data-tool="join" data-option="resolution">${selectOptions([
+            ${targetCategory === 'video' ? `<div class="field"><label>Maximum resolution</label><select class="select" data-tool="join" data-option="resolution">${selectOptions([
               { value: 'source', label: 'Use first clip resolution' }, { value: '2160', label: '2160p / 4K' }, { value: '1080', label: '1080p' }, { value: '720', label: '720p' }, { value: '480', label: '480p' }
             ], options.resolution)}</select></div>` : ''}
             <div class="field"><label>Output name <span>optional</span></label><input value="${escapeHtml(options.joinName)}" placeholder="joined" data-tool="join" data-option="joinName"><div class="field-note">A format extension is added automatically.</div></div>
@@ -1265,7 +1272,7 @@ function renderNormalize() {
         <div class="panel-head"><div><h2>Normalization settings</h2><p>Single-pass loudness matching for podcasts, voice notes, and mixed clips.</p></div></div>
         <div class="panel-body">
           <div class="form-grid">
-            <div class="field"><label>Audio format</label><select data-tool="normalize" data-option="audioFormat">${audioFormats.map((format) => `<option value="${format.value}" ${options.audioFormat === format.value ? 'selected' : ''}>${format.label} — ${format.hint}</option>`).join('')}</select></div>
+            <div class="field"><label>Audio format</label><select class="select" data-tool="normalize" data-option="audioFormat">${audioFormats.map((format) => `<option value="${format.value}" ${options.audioFormat === format.value ? 'selected' : ''}>${format.label} — ${format.hint}</option>`).join('')}</select></div>
             <div class="field"><label>Quality</label>${qualityPicker('normalize', options.quality)}</div>
           </div>
           ${renderStartBar('normalize', 'Normalize volume', 'The result is saved as a separate audio file.', state.files.normalize.length === 0)}
@@ -1291,16 +1298,12 @@ function renderFrames() {
       <div class="panel">
         <div class="panel-head"><div><h2>Frame settings</h2><p>PNG keeps full quality; JPG creates smaller files.</p></div></div>
         <div class="panel-body">
-          <div class="field full" style="margin-bottom:14px">
-            <label>Extraction mode</label>
-            <div class="segmented">
-              <label><input type="radio" name="frames-mode" value="interval" data-tool="frames" data-option="mode" data-rerender="true" ${timestampMode ? '' : 'checked'}><span>Every N seconds</span></label>
-              <label><input type="radio" name="frames-mode" value="timestamp" data-tool="frames" data-option="mode" data-rerender="true" ${timestampMode ? 'checked' : ''}><span>One exact frame</span></label>
-            </div>
-          </div>
           <div class="form-grid">
-            <div class="field"><label>Image format</label><select data-tool="frames" data-option="imageFormat">${selectOptions([{ value: 'png', label: 'PNG — lossless' }, { value: 'jpg', label: 'JPG — smaller files' }], options.imageFormat)}</select></div>
+            <div class="field"><label>Extraction mode</label><select class="select" data-tool="frames" data-option="mode" data-rerender="true">${selectOptions([
+              { value: 'interval', label: 'Every N seconds' }, { value: 'timestamp', label: 'One exact frame' }
+            ], options.mode)}</select></div>
             ${timestampMode ? `<div class="field"><label>Timestamp</label><input value="${escapeHtml(options.timestamp)}" placeholder="00:00:05.500" data-tool="frames" data-option="timestamp"><div class="field-note">Seconds or HH:MM:SS.mmm.</div></div>` : `<div class="field"><label>Interval <span>seconds</span></label><input type="number" min="0.05" step="0.05" value="${escapeHtml(options.interval)}" data-tool="frames" data-option="interval"><div class="field-note">0.5 = one frame every half second.</div></div>`}
+            <div class="field"><label>Image format</label><select class="select" data-tool="frames" data-option="imageFormat">${selectOptions([{ value: 'png', label: 'PNG — lossless' }, { value: 'jpg', label: 'JPG — smaller files' }], options.imageFormat)}</select></div>
             ${timestampMode ? '' : `<div class="field"><label>Maximum frames</label><input type="number" min="1" max="2000" step="1" value="${escapeHtml(options.maxFrames)}" data-tool="frames" data-option="maxFrames"></div>`}
             <div class="field"><label>Width <span>pixels, optional</span></label><input type="number" min="0" max="7680" step="2" value="${escapeHtml(options.width)}" data-tool="frames" data-option="width"><div class="field-note">0 keeps the source size.</div></div>
           </div>
@@ -1327,7 +1330,7 @@ function renderExtract() {
         <div class="panel-head"><div><h2>Audio settings</h2><p>Choose a format and quality for the audio track.</p></div></div>
         <div class="panel-body">
           <div class="form-grid">
-            <div class="field"><label>Audio format</label><select data-tool="extract" data-option="audioFormat">${audioFormats.map((format) => `<option value="${format.value}" ${options.audioFormat === format.value ? 'selected' : ''}>${format.label} — ${format.hint}</option>`).join('')}</select></div>
+            <div class="field"><label>Audio format</label><select class="select" data-tool="extract" data-option="audioFormat">${audioFormats.map((format) => `<option value="${format.value}" ${options.audioFormat === format.value ? 'selected' : ''}>${format.label} — ${format.hint}</option>`).join('')}</select></div>
             <div class="field"><label>Quality</label>${qualityPicker('extract', options.quality)}</div>
           </div>
           ${renderStartBar('extract', 'Extract audio', 'Output is written as a standalone audio file.', state.files.extract.length === 0)}
@@ -1387,8 +1390,8 @@ function renderTranscribe() {
         <div class="panel-head"><div><h2>Transcript settings</h2><p>Auto-detect works for most recordings. Choosing a language can be faster.</p></div></div>
         <div class="panel-body">
           <div class="form-grid">
-            <div class="field"><label>Spoken language</label><select data-tool="transcribe" data-option="language">${selectOptions(SPEECH_LANGUAGES, options.language)}</select></div>
-            <div class="field"><label>Output</label><div class="segmented"><label><input type="radio" name="transcribe-format" value="txt" data-tool="transcribe" data-option="outputFormat" ${options.outputFormat === 'txt' ? 'checked' : ''}><span>TXT</span></label><label><input type="radio" name="transcribe-format" value="srt" data-tool="transcribe" data-option="outputFormat" ${options.outputFormat === 'srt' ? 'checked' : ''}><span>SRT</span></label></div><div class="field-note">SRT includes timestamps for subtitles.</div></div>
+            <div class="field"><label>Spoken language</label><select class="select" data-tool="transcribe" data-option="language">${selectOptions(SPEECH_LANGUAGES, options.language)}</select></div>
+            <div class="field"><label>Output</label><select class="select" data-tool="transcribe" data-option="outputFormat">${selectOptions(TRANSCRIPT_FORMATS, options.outputFormat)}</select></div>
           </div>
           <div class="legal-note">${icon('alert')} Record or transcribe conversations only when you have the required consent and legal authority. Wiretap, privacy, and consent rules vary by jurisdiction.</div>
           ${renderStartBar('transcribe', 'Transcribe files', 'Each file gets its own transcript in the output folder.', state.files.transcribe.length === 0 || !ready)}
@@ -1425,8 +1428,8 @@ function renderDictation() {
             <div class="dictation-hint">${hint}</div>
           </div>
           <div class="form-grid" style="margin-top:16px">
-            <div class="field"><label>Spoken language</label><select data-tool="dictation" data-option="language" ${recording || busy ? 'disabled' : ''}>${selectOptions(SPEECH_LANGUAGES, options.language)}</select></div>
-            <div class="field"><label>Output</label><div class="segmented"><label><input type="radio" name="dictation-format" value="txt" data-tool="dictation" data-option="outputFormat" ${options.outputFormat === 'txt' ? 'checked' : ''} ${recording || busy ? 'disabled' : ''}><span>TXT</span></label><label><input type="radio" name="dictation-format" value="srt" data-tool="dictation" data-option="outputFormat" ${options.outputFormat === 'srt' ? 'checked' : ''} ${recording || busy ? 'disabled' : ''}><span>SRT</span></label></div></div>
+            <div class="field"><label>Spoken language</label><select class="select" data-tool="dictation" data-option="language" ${recording || busy ? 'disabled' : ''}>${selectOptions(SPEECH_LANGUAGES, options.language)}</select></div>
+            <div class="field"><label>Output</label><select class="select" data-tool="dictation" data-option="outputFormat" ${recording || busy ? 'disabled' : ''}>${selectOptions(TRANSCRIPT_FORMATS, options.outputFormat)}</select></div>
           </div>
           <div class="legal-note">${icon('alert')} Only record yourself or people who have consented to being recorded and transcribed. Privacy, wiretap, and consent laws vary by jurisdiction.</div>
           ${dictation.error ? `<div class="dictation-error">${icon('alert')} ${escapeHtml(dictation.error)}</div>` : ''}
@@ -1497,7 +1500,7 @@ function studioRatioDefinition(id) {
 
 function studioFramingDefinitions() {
   return Array.isArray(state.status?.studioFramingModes) && state.status.studioFramingModes.length
-    ? state.status.studioFramingModes.map((id) => STUDIO_FRAMING_MODES.find((mode) => mode.id === id) || { id, label: id, description: '' })
+    ? state.status.studioFramingModes.map((id) => STUDIO_FRAMING_MODES.find((mode) => mode.id === id) || { id, label: id })
     : STUDIO_FRAMING_MODES;
 }
 
@@ -1542,33 +1545,18 @@ function studioClipWarningBadge(clip, preset) {
   return `<span class="studio-clip-warning" title="${escapeHtml(warning.message)}">${icon('alert')} ${escapeHtml(formatStudioTime(warning.durationMs))}</span>`;
 }
 
-function studioCreatorThumbStyle(ratio) {
-  const width = Number(ratio?.width) || 16;
-  const height = Number(ratio?.height) || 9;
-  const scale = 30 / Math.max(width, height);
-  return `width:${Math.max(8, Math.round(width * scale))}px;height:${Math.max(8, Math.round(height * scale))}px`;
+function studioRatioSize(ratio) {
+  return ratio.width ? `${ratio.width}x${ratio.height}` : 'source size';
 }
 
-function studioCreatorBoard(project) {
-  const selectedIds = Array.isArray(project.output.ratios) && project.output.ratios.length ? project.output.ratios : ['original'];
-  const ratios = selectedIds.map(studioRatioDefinition);
-  const preset = studioCreatorPresetDefinition(project.output.creatorPreset);
-  const framing = studioFramingDefinitions().find((mode) => mode.id === project.output.framing) || studioFramingDefinitions()[0];
-  const target = studioCreatorTargetLabel(preset);
-  const cards = ratios.map((ratio) => {
-    const active = state.studio.previewRatio === ratio.id;
-    const size = ratio.width ? `${ratio.width}x${ratio.height}` : 'Source size';
-    const safe = Boolean(project.output.safeZones) && Number(ratio.height) > Number(ratio.width);
-    return `<button class="studio-creator-card${active ? ' active' : ''}" data-action="studio-preview-ratio" data-ratio="${escapeHtml(ratio.id)}" aria-pressed="${active}" title="Preview ${escapeHtml(ratio.label)}">
-      <span class="studio-creator-thumb"><i style="${studioCreatorThumbStyle(ratio)}"></i></span>
-      <span class="studio-creator-card-copy"><strong>${escapeHtml(ratio.shortLabel || ratio.label)}</strong><small>${escapeHtml(size)} - ${escapeHtml(framing?.label || project.output.framing)}</small></span>
-      <span class="studio-creator-card-state">${active ? 'Previewing' : 'Preview'}${safe ? ' - safe zones' : ''}</span>
-    </button>`;
-  }).join('');
-  return `<div class="studio-creator-board">
-    <div class="studio-creator-board-head"><span>Creator board</span><small data-studio-creator-current>${escapeHtml(preset.label)}${target ? ` - ${escapeHtml(target)}` : ''}</small></div>
-    <div class="studio-creator-cards">${cards}</div>
-  </div>`;
+function studioPreviewRatioOptions(project) {
+  const output = Array.isArray(project.output.ratios) && project.output.ratios.length ? project.output.ratios : ['original'];
+  const group = (label, ratios) => ratios.length
+    ? `<optgroup label="${label}">${selectOptions(ratios.map((ratio) => ({ value: ratio.id, label: ratio.shortLabel || ratio.label, hint: studioRatioSize(ratio) })), state.studio.previewRatio)}</optgroup>`
+    : '';
+  const ratios = studioRatioDefinitions();
+  return group('In your output', ratios.filter((ratio) => output.includes(ratio.id)))
+    + group('Preview only', ratios.filter((ratio) => !output.includes(ratio.id)));
 }
 
 function studioMediaCategory() {
@@ -1711,15 +1699,10 @@ function renderStudioMediaPanel(project, file, category) {
   const backdrop = category === 'video' && mediaElement
     ? `<video id="studio-media-backdrop" class="studio-video studio-video-backdrop" src="${escapeHtml(mediaUrl)}" muted aria-hidden="true" preload="metadata"></video>`
     : '';
-  const ratioChips = category === 'video' ? `<div class="studio-preview-toolbar">
-      <span>Preview aspect</span>
-      <div class="studio-ratio-chips">${studioRatioDefinitions().map((ratio) => `<button class="${state.studio.previewRatio === ratio.id ? 'active' : ''}" data-action="studio-preview-ratio" data-ratio="${escapeHtml(ratio.id)}">${escapeHtml(ratio.shortLabel || ratio.label)}</button>`).join('')}</div>
-      <span class="studio-framing-current">${escapeHtml(studioFramingDefinitions().find((mode) => mode.id === framing)?.label || framing)}</span>
-    </div>` : '';
-  const creatorBoard = category === 'video' ? studioCreatorBoard(project) : '';
+  const shapeField = category === 'video' ? `<div class="field studio-preview-shape"><label>Preview shape</label><select class="select" data-studio-preview-ratio>${studioPreviewRatioOptions(project)}</select></div>` : '';
   return `<section class="studio-preview-panel">
     <div class="studio-panel-heading">
-      <div><span class="studio-kicker">Preview</span><h2>${file ? escapeHtml(file.name) : 'Project media'}</h2></div>
+      <div><span class="studio-kicker">Preview</span><h2 title="${escapeHtml(file?.name || '')}">${file ? escapeHtml(file.name) : 'Project media'}</h2></div>
       <div class="studio-heading-actions">
         <span class="status-pill ${missing ? 'failed' : 'succeeded'}">${missing ? 'Media missing' : category === 'video' ? 'Video' : 'Audio only'}</span>
         <button class="ghost-button" data-action="studio-replace-media">${icon('folder')} Replace</button>
@@ -1727,8 +1710,7 @@ function renderStudioMediaPanel(project, file, category) {
     </div>
     ${!missing && category === 'audio' ? `<div class="studio-source-note">${icon(matchVideo ? 'film' : 'music')}<div><strong>Audio-only source</strong><span>${matchVideo ? `A matching video is available as ${escapeHtml(matchVideo.name)}. Switching keeps this transcript and clip queue.` : 'Preview and exports contain audio plus caption sidecars. Start from a video file to render video clips.'}</span></div>${matchVideo ? `<button class="secondary-button" data-action="studio-use-match-video">Use video</button>` : ''}</div>` : ''}
     ${missing ? `<div class="studio-media-warning">${icon('alert')}<div><strong>Project media is missing</strong><span>Relink the original file before previewing or rendering.</span></div><button class="secondary-button" data-action="studio-relink-media">Relink media</button></div>` : ''}
-    ${ratioChips}
-    ${creatorBoard}
+    ${shapeField}
     <div class="studio-media-stage ${category}">
       <div class="studio-media-frame framing-${escapeHtml(framing)}${safeZonePreview ? ' safe-zones' : ''}" data-studio-frame style="${frameStyle}">
         ${backdrop}
@@ -1763,8 +1745,8 @@ function renderStudioTranscriptPanel(project) {
         <button class="ghost-button" data-action="studio-export-transcript" ${segments.length ? '' : 'disabled'}>${icon('file')} Export</button>
       </div>
       <div class="studio-compact-fields">
-        <label class="studio-compact-field"><span>Language</span><select data-studio-language>${selectOptions(SPEECH_LANGUAGES, project.language)}</select></label>
-        ${segments.length ? `<label class="studio-compact-field"><span>Export as</span><select data-studio-export-format>${selectOptions([{ value: 'srt', label: 'SRT' }, { value: 'vtt', label: 'VTT' }], state.options.studio.exportFormat)}</select></label>` : ''}
+        <div class="field"><label>Language</label><select class="select" data-studio-language>${selectOptions(SPEECH_LANGUAGES, project.language)}</select></div>
+        ${segments.length ? `<div class="field"><label>Export as</label><select class="select" data-studio-export-format>${selectOptions([{ value: 'srt', label: 'SRT' }, { value: 'vtt', label: 'VTT' }], state.options.studio.exportFormat)}</select></div>` : ''}
       </div>
     </div>
     ${busy ? `<div class="studio-job-progress"><div class="job-progress-wrap"><div class="job-progress"><span style="width:${progress}%"></span></div><span class="job-percent">${progress}%</span></div><span>${escapeHtml(job?.message || 'Starting local transcription...')}</span></div>` : ''}
@@ -1794,7 +1776,7 @@ function renderStudioProjectBar(project, file, category) {
   return `<section class="studio-projectbar">
     <div class="studio-project-identity">
       <div class="studio-project-icon">${icon('captions')}</div>
-      <div class="studio-project-copy"><strong>${escapeHtml(mediaName)}</strong><div class="studio-project-meta"><span>${escapeHtml(projectName)}</span><span class="studio-meta-dot">/</span><span data-studio-save-state class="${state.studio.dirty ? 'studio-unsaved' : ''}">${state.studio.dirty ? 'Unsaved changes' : 'Saved'}</span><span class="studio-format-chip">${escapeHtml(category === 'video' ? 'Video project' : 'Audio project')}</span></div></div>
+      <div class="studio-project-copy"><strong title="${escapeHtml(mediaName)}">${escapeHtml(mediaName)}</strong><div class="studio-project-meta"><span>${escapeHtml(projectName)}</span><span class="studio-meta-dot">/</span><span data-studio-save-state class="${state.studio.dirty ? 'studio-unsaved' : ''}">${state.studio.dirty ? 'Unsaved changes' : 'Saved'}</span><span class="studio-format-chip">${escapeHtml(category === 'video' ? 'Video project' : 'Audio project')}</span></div></div>
     </div>
     <div class="studio-project-actions">
       <button class="ghost-button" data-action="studio-open-project">${icon('upload')} Open</button>
@@ -1821,36 +1803,37 @@ function renderStudioSettingsPanel(project, category) {
     <div class="studio-settings-block">
       <div class="field full"><label>Output folder</label><div class="studio-path-picker"><span title="${escapeHtml(project.output.directory)}">${escapeHtml(project.output.directory || 'No folder selected')}</span><button class="ghost-button" data-action="studio-choose-output">${icon('folder')} Change</button></div></div>
       <div class="form-grid studio-settings-grid">
-        <div class="field"><label>Clip format</label><select data-studio-output="outputFormat">${selectOptions(formats, selectedFormat)}</select></div>
-        <div class="field"><label>Padding</label><select data-studio-output="clipPaddingMs">${selectOptions([
+        <div class="field"><label>Clip format</label><select class="select" data-studio-output="outputFormat">${selectOptions(formats, selectedFormat)}</select></div>
+        <div class="field"><label>Padding</label><select class="select" data-studio-output="clipPaddingMs">${selectOptions([
           { value: '0', label: 'None' }, { value: '150', label: '150 ms' }, { value: '300', label: '300 ms' }, { value: '500', label: '500 ms' }
         ], String(project.clipPaddingMs))}</select></div>
-        <div class="field"><label>Caption files</label><select data-studio-output="exportCaptions">${selectOptions([
+        <div class="field"><label>Caption files</label><select class="select" data-studio-output="exportCaptions">${selectOptions([
           { value: 'srt', label: 'SRT sidecar' }, { value: 'vtt', label: 'VTT sidecar' }, { value: 'both', label: 'SRT + VTT' }, { value: 'none', label: 'No caption files' }
         ], project.output.exportCaptions)}</select></div>
         ${video ? `<div class="field"><label>Burn into video</label><label class="check-pill studio-check"><input type="checkbox" data-studio-output="burnCaptions" ${project.output.burnCaptions ? 'checked' : ''}><span>Visible captions</span></label></div>` : `<div class="field"><label>Caption delivery</label><div class="field-note">Audio clips use sidecar captions only.</div></div>`}
       </div>
       ${video ? `<div class="studio-creator-block">
-        <div class="studio-style-head"><strong>Creator workflow</strong><span data-studio-preset-current>${escapeHtml(activePreset.label)}</span></div>
-        <div class="studio-creator-presets">${presets.map((preset) => {
-          const active = activePreset.id === preset.id;
-          const detail = [preset.shortLabel, studioCreatorTargetLabel(preset)].filter(Boolean).join(' - ');
-          return `<button class="${active ? 'active' : ''}" data-action="studio-creator-preset" data-preset="${escapeHtml(preset.id)}" aria-pressed="${active}" title="${escapeHtml(preset.description || '')}"><strong>${escapeHtml(preset.label)}</strong><small>${escapeHtml(detail)}</small></button>`;
-        }).join('')}</div>
+        <div class="studio-style-head"><strong>Creator workflow</strong></div>
+        <select class="select" data-studio-creator-preset aria-label="Creator workflow">${selectOptions(presets.map((preset) => ({ value: preset.id, label: preset.label, hint: [preset.shortLabel, studioCreatorTargetLabel(preset)].filter(Boolean).join(' · ') })), activePreset.id)}</select>
         <p class="studio-creator-description" data-studio-preset-description>${escapeHtml(activePreset.description || '')}</p>
-        <div class="studio-ratio-options">${studioRatioDefinitions().map((ratio) => `<label class="studio-ratio-option ${selectedRatios.includes(ratio.id) ? 'selected' : ''}"><input type="checkbox" data-studio-output="ratio" data-ratio="${escapeHtml(ratio.id)}" ${selectedRatios.includes(ratio.id) ? 'checked' : ''}><span>${icon(ratio.id === 'original' ? 'film' : ratio.id === 'portrait' || ratio.id === 'portrait45' ? 'captions' : 'frames')}<strong>${escapeHtml(ratio.shortLabel || ratio.label)}</strong><small>${ratio.width ? `${ratio.width}x${ratio.height}` : 'Source size'}</small></span></label>`).join('')}</div>
-        <div class="studio-framing-options"><span>Framing</span><div>${studioFramingDefinitions().map((mode) => `<button class="${framing === mode.id ? 'active' : ''}" data-action="studio-framing" data-framing="${escapeHtml(mode.id)}" title="${escapeHtml(mode.description || '')}">${escapeHtml(mode.label)}</button>`).join('')}</div></div>
+        <div class="field"><label>Output shapes</label>${tickDropdown({
+          id: 'studio-output-shapes',
+          label: 'Output shapes',
+          empty: 'Choose at least one',
+          items: studioRatioDefinitions().map((ratio) => ({ label: ratio.shortLabel || ratio.label, hint: studioRatioSize(ratio), checked: selectedRatios.includes(ratio.id), attributes: `data-studio-output="ratio" data-ratio="${escapeHtml(ratio.id)}"` }))
+        })}</div>
+        <div class="field"><label>Framing</label><select class="select" data-studio-framing>${selectOptions(studioFramingDefinitions().map((mode) => ({ value: mode.id, label: mode.label, hint: mode.hint })), framing)}</select></div>
         <label class="check-pill studio-check studio-safe-toggle"><input type="checkbox" data-studio-output="safeZones" ${project.output.safeZones ? 'checked' : ''}><span>Safe-zone guides</span></label>
         <div class="studio-creator-note"><strong data-studio-preset-target>${escapeHtml(activeTarget || 'Preset ready')}</strong><span>Safe-zone guides are preview-only and never burned into exports.</span></div>
       </div>` : ''}
-      ${video ? `<div class="studio-style-block"><div class="studio-style-head"><strong>Caption style</strong><span>${captionPreset === 'custom' ? 'Custom' : 'Updates the preview live'}</span></div>
-        <div class="studio-caption-presets">${STUDIO_CAPTION_PRESETS.map((preset) => `<button class="${captionPreset === preset.id ? 'active' : ''}" data-action="studio-caption-preset" data-preset="${escapeHtml(preset.id)}" aria-pressed="${captionPreset === preset.id}"><span style="font-family:'${escapeHtml(preset.style.font)}', sans-serif;font-weight:${preset.style.bold ? 700 : 400};${preset.style.uppercase ? 'text-transform:uppercase;' : ''}">${escapeHtml(preset.label)}</span></button>`).join('')}</div>
+      ${video ? `<div class="studio-style-block"><div class="studio-style-head"><strong>Caption style</strong><span>Updates the preview live</span></div>
+        <div class="field studio-caption-look"><label>Look</label><select class="select" data-studio-caption-preset>${STUDIO_CAPTION_PRESETS.map((preset) => `<option value="${escapeHtml(preset.id)}" ${captionPreset === preset.id ? 'selected' : ''} style="font-family:'${escapeHtml(preset.style.font)}', sans-serif;font-weight:${preset.style.bold ? 700 : 400};${preset.style.uppercase ? 'text-transform:uppercase;' : ''}">${escapeHtml(preset.label)}</option>`).join('')}<option value="custom" hidden ${captionPreset === 'custom' ? 'selected' : ''}>Custom</option></select></div>
         <div class="form-grid studio-style-grid">
-        <div class="field"><label>Font</label><select data-studio-style="font">${selectOptions(STUDIO_CAPTION_FONTS.map((font) => ({ value: font, label: font })), style.font)}</select></div>
+        <div class="field"><label>Font</label><select class="select" data-studio-style="font">${selectOptions(STUDIO_CAPTION_FONTS.map((font) => ({ value: font, label: font })), style.font)}</select></div>
         <div class="field"><label>Font size</label><input type="number" min="16" max="48" step="1" value="${Number(style.fontSize) || 24}" data-studio-style="fontSize"></div>
         <div class="field"><label>Text color</label><input type="color" value="${escapeHtml(style.color || '#FFFFFF')}" data-studio-style="color"></div>
         <div class="field"><label>Outline</label><input type="number" min="0" max="4" step="1" value="${Number(style.outline) || 0}" data-studio-style="outline"></div>
-        <div class="field"><label>Position</label><select data-studio-style="position">${selectOptions([
+        <div class="field"><label>Position</label><select class="select" data-studio-style="position">${selectOptions([
           { value: 'bottom', label: 'Bottom' }, { value: 'center', label: 'Center' }, { value: 'top', label: 'Top' }
         ], style.position)}</select></div>
       </div>
@@ -1960,15 +1943,10 @@ function applyStudioPreviewFrame() {
       else backdrop.play().catch(() => {});
     } catch { /* the backdrop is optional preview decoration */ }
   }
-  document.querySelectorAll('[data-action="studio-preview-ratio"]').forEach((button) => {
-    button.classList.toggle('active', button.dataset.ratio === ratio.id);
-    button.setAttribute('aria-pressed', String(button.dataset.ratio === ratio.id));
-  });
-  document.querySelectorAll('[data-action="studio-framing"]').forEach((button) => {
-    button.classList.toggle('active', button.dataset.framing === framing);
-  });
-  const current = document.querySelector('.studio-framing-current');
-  if (current) current.textContent = studioFramingDefinitions().find((mode) => mode.id === framing)?.label || framing;
+  const shapeSelect = document.querySelector('[data-studio-preview-ratio]');
+  if (shapeSelect) shapeSelect.value = ratio.id;
+  const framingSelect = document.querySelector('[data-studio-framing]');
+  if (framingSelect) framingSelect.value = framing;
 }
 
 function setStudioPreviewRatio(id) {
@@ -1981,19 +1959,12 @@ function syncStudioCreatorPresetUi(project = state.studio.project) {
   if (!project) return;
   const preset = studioCreatorPresetDefinition(project.output.creatorPreset);
   const target = studioCreatorTargetLabel(preset);
-  document.querySelectorAll('[data-action="studio-creator-preset"]').forEach((button) => {
-    const active = button.dataset.preset === preset.id;
-    button.classList.toggle('active', active);
-    button.setAttribute('aria-pressed', String(active));
-  });
-  const current = document.querySelector('[data-studio-preset-current]');
-  if (current) current.textContent = preset.label;
+  const presetSelect = document.querySelector('[data-studio-creator-preset]');
+  if (presetSelect) presetSelect.value = preset.id;
   const description = document.querySelector('[data-studio-preset-description]');
   if (description) description.textContent = preset.description || '';
   const targetLabel = document.querySelector('[data-studio-preset-target]');
   if (targetLabel) targetLabel.textContent = target || 'Preset ready';
-  const boardCurrent = document.querySelector('[data-studio-creator-current]');
-  if (boardCurrent) boardCurrent.textContent = `${preset.label}${target ? ` - ${target}` : ''}`;
   const safeToggle = document.querySelector('[data-studio-output="safeZones"]');
   if (safeToggle) safeToggle.checked = Boolean(project.output.safeZones);
 }
@@ -2078,11 +2049,11 @@ function renderPdf() {
         <div class="panel-head"><div><h2>PDF action</h2><p>${options.operation === 'merge' ? 'Selected PDFs are combined in order.' : 'Each PDF is processed separately.'}</p></div></div>
         <div class="panel-body">
           <div class="form-grid">
-            <div class="field"><label>Operation</label><select data-tool="pdf" data-option="operation" data-rerender="true">${selectOptions([
+            <div class="field"><label>Operation</label><select class="select" data-tool="pdf" data-option="operation" data-rerender="true">${selectOptions([
               { value: 'merge', label: 'Merge PDFs' }, { value: 'split', label: 'Split into ranges' }, { value: 'extract', label: 'Extract pages' }, { value: 'reorder', label: 'Reorder pages' }, { value: 'rotate', label: 'Rotate all pages' }
             ], options.operation)}</select></div>
             ${needsPages ? `<div class="field"><label>Page selection</label><input value="${escapeHtml(options.pages)}" placeholder="1-3,5,8-10" data-tool="pdf" data-option="pages"><div class="field-note">Use commas for multiple pages or ranges.</div></div>` : ''}
-            ${options.operation === 'rotate' ? `<div class="field"><label>Rotation</label><select data-tool="pdf" data-option="rotation">${selectOptions([{ value: '90', label: '90° clockwise' }, { value: '180', label: '180°' }, { value: '270', label: '90° counter-clockwise' }], options.rotation)}</select></div>` : ''}
+            ${options.operation === 'rotate' ? `<div class="field"><label>Rotation</label><select class="select" data-tool="pdf" data-option="rotation">${selectOptions([{ value: '90', label: '90° clockwise' }, { value: '180', label: '180°' }, { value: '270', label: '90° counter-clockwise' }], options.rotation)}</select></div>` : ''}
           </div>
           <div class="legal-note">${icon('alert')} Process only PDFs you are authorized to access and modify. Do not use these tools to forge documents or conceal unauthorized access.</div>
           ${renderStartBar('pdf', options.operation === 'merge' ? 'Merge PDFs' : 'Process PDFs', options.operation === 'merge' && state.files.pdf.length < 2 ? 'Choose at least two PDFs to merge.' : 'Each PDF is processed separately.', state.files.pdf.length === 0 || (options.operation === 'merge' && state.files.pdf.length < 2))}
@@ -2109,8 +2080,8 @@ function renderArchive() {
         <div class="panel-head"><div><h2>Archive settings</h2><p>7-Zip runs locally and keeps folder structure.</p></div></div>
         <div class="panel-body">
           <div class="form-grid">
-            <div class="field"><label>Operation</label><select data-tool="archive" data-option="operation" data-rerender="true">${selectOptions([{ value: 'create', label: 'Create archive' }, { value: 'extract', label: 'Extract archive' }], options.operation)}</select></div>
-            ${creating ? `<div class="field"><label>Archive format</label><select data-tool="archive" data-option="archiveFormat">${selectOptions([
+            <div class="field"><label>Operation</label><select class="select" data-tool="archive" data-option="operation" data-rerender="true">${selectOptions([{ value: 'create', label: 'Create archive' }, { value: 'extract', label: 'Extract archive' }], options.operation)}</select></div>
+            ${creating ? `<div class="field"><label>Archive format</label><select class="select" data-tool="archive" data-option="archiveFormat">${selectOptions([
               { value: 'zip', label: 'ZIP' }, { value: '7z', label: '7Z' }, { value: 'tar', label: 'TAR' }, { value: 'tar.gz', label: 'TAR.GZ' }, { value: 'gz', label: 'GZ · single file' }
             ], options.archiveFormat)}</select></div>` : ''}
             ${creating ? `<div class="field full"><label>Archive name <span>optional</span></label><input value="${escapeHtml(options.archiveName)}" placeholder="Defaults to the first file's name" data-tool="archive" data-option="archiveName"></div>` : ''}
@@ -2145,14 +2116,10 @@ function renderEncryptorSettings(decrypting) {
   return `<div class="panel">
     <div class="panel-head"><div><h2>Encryption settings</h2><p>AES-256-GCM encrypts the contents and detects tampering.</p></div><span class="status-pill">${icon('shield')} Local only</span></div>
     <div class="panel-body">
-      <div class="field full" style="margin-bottom:14px">
-        <label>Mode</label>
-        <div class="segmented">
-          <label><input type="radio" name="encryptor-mode" value="encrypt" data-tool="encryptor" data-option="mode" data-rerender="true" ${decrypting ? '' : 'checked'}><span>Encrypt files</span></label>
-          <label><input type="radio" name="encryptor-mode" value="decrypt" data-tool="encryptor" data-option="mode" data-rerender="true" ${decrypting ? 'checked' : ''}><span>Decrypt files</span></label>
-        </div>
-      </div>
       <div class="form-grid">
+        <div class="field full"><label>Mode</label><select class="select" data-tool="encryptor" data-option="mode" data-rerender="true">${selectOptions([
+          { value: 'encrypt', label: 'Encrypt files' }, { value: 'decrypt', label: 'Decrypt files' }
+        ], state.options.encryptor.mode)}</select></div>
         <div class="field"><label>Password</label><input type="password" value="${escapeHtml(state.options.encryptor.password)}" data-tool="encryptor" data-option="password" maxlength="1024" autocomplete="${decrypting ? 'current-password' : 'new-password'}" spellcheck="false" placeholder="${decrypting ? 'Enter the file password' : 'At least 8 characters'}"><div class="field-note">${decrypting ? 'The password is only held in memory while the job runs.' : 'Use a long, unique password. It cannot be recovered.'}</div></div>
         ${decrypting ? '' : `<div class="field"><label>Confirm password</label><input type="password" value="${escapeHtml(state.options.encryptor.confirm)}" data-tool="encryptor" data-option="confirm" maxlength="1024" autocomplete="new-password" spellcheck="false" placeholder="Repeat the password"><div class="field-note">Both passwords must match before encryption starts.</div></div>`}
       </div>
@@ -2176,8 +2143,13 @@ function renderChecksum() {
       <div class="panel">
         <div class="panel-head"><div><h2>Algorithms</h2><p>Choose one or more hashes to calculate.</p></div></div>
         <div class="panel-body">
-          <div class="check-row">
-            ${[['md5', 'MD5'], ['sha1', 'SHA-1'], ['sha256', 'SHA-256']].map(([value, label]) => `<label class="check-pill"><input type="checkbox" value="${value}" data-tool="checksum" data-algorithm="${value}" ${options.algorithms.includes(value) ? 'checked' : ''}><span>${label}</span></label>`).join('')}
+          <div class="form-grid">
+            <div class="field"><label>Hash types</label>${tickDropdown({
+              id: 'checksum-algorithms',
+              label: 'Hash types',
+              empty: 'Choose at least one',
+              items: [['md5', 'MD5'], ['sha1', 'SHA-1'], ['sha256', 'SHA-256']].map(([value, label]) => ({ label, checked: options.algorithms.includes(value), attributes: `data-tool="checksum" data-algorithm="${value}" data-rerender="true"` }))
+            })}</div>
           </div>
           ${renderStartBar('checksum', 'Calculate checksums', 'No output folder is needed.', state.files.checksum.length === 0)}
         </div>
@@ -2254,7 +2226,7 @@ function renderShred() {
         <div class="panel-head"><div><h2>Overwrite options</h2><p>Choose how many passes to run before deletion.</p></div></div>
         <div class="panel-body">
           <div class="form-grid">
-            <div class="field"><label>Passes</label><select data-tool="shred" data-option="passes">${passOptions}</select></div>
+            <div class="field"><label>Passes</label><select class="select" data-tool="shred" data-option="passes">${passOptions}</select></div>
           </div>
           <div class="shred-ssd-note">
             <div class="shred-ssd-icon">${icon('harddrive')}</div>
@@ -2601,7 +2573,7 @@ function renderSettings() {
           <div class="engine-grid">
             ${toolRows.map(([key, name, description]) => {
               const tool = tools[key] || {};
-              return `<div class="engine-item"><span class="nav-icon">${icon(key === 'sevenZip' ? 'archive' : key === 'deno' ? 'braces' : key === 'ytDlp' ? 'download' : key === 'ffprobe' ? 'info' : key === 'speech' ? 'mic' : 'film')}</span><div class="engine-item-copy"><strong>${name}</strong><span title="${escapeHtml(tool.version || description)}">${escapeHtml(tool.version || description)}</span></div><span class="status-pill ${tool.available ? 'succeeded' : 'failed'}">${tool.available ? 'ready' : 'missing'}</span></div>`;
+              return `<div class="engine-item"><span class="nav-icon">${icon(key === 'sevenZip' ? 'archive' : key === 'deno' ? 'braces' : key === 'ytDlp' ? 'download' : key === 'ffprobe' ? 'info' : key === 'speech' ? 'mic' : 'film')}</span><div class="engine-item-copy"><strong>${name}</strong><span title="${escapeHtml(tool.version || description)}">${escapeHtml(key === 'speech' && tool.version ? tool.version.replace(/^whisper\.cpp version:\s*/i, '') : shortVersion(tool.version) || description)}</span></div><span class="status-pill ${tool.available ? 'succeeded' : 'failed'}">${tool.available ? 'ready' : 'missing'}</span></div>`;
             }).join('')}
           </div>
         </div>
@@ -2611,7 +2583,7 @@ function renderSettings() {
         <div class="panel-body">
           <div class="settings-block">
             <div class="settings-row"><div class="settings-row-copy"><strong>Output location</strong><span>Choose each time a batch starts. The last folder is used as the default.</span></div><span class="settings-value">${escapeHtml(state.settings?.lastOutputDir || 'No folder chosen yet')}</span></div>
-            <div class="settings-row"><div class="settings-row-copy"><strong>Parallel jobs</strong><span>Run up to three local jobs at once. Lowering this limit lets active jobs finish without cancelling them.</span></div><select class="settings-select" data-setting="jobConcurrency" aria-label="Parallel jobs">${selectOptions([{ value: '1', label: '1 job' }, { value: '2', label: '2 jobs' }, { value: '3', label: '3 jobs' }], concurrency)}</select></div>
+            <div class="settings-row"><div class="settings-row-copy"><strong>Parallel jobs</strong><span>Run up to three local jobs at once. Lowering this limit lets active jobs finish without cancelling them.</span></div><select class="select settings-select" data-setting="jobConcurrency" aria-label="Parallel jobs">${selectOptions([{ value: '1', label: '1 job' }, { value: '2', label: '2 jobs' }, { value: '3', label: '3 jobs' }], concurrency)}</select></div>
             <div class="settings-row"><div class="settings-row-copy"><strong>Failure notifications</strong><span>Show a Windows notification when a background job fails. Successful jobs stay quiet.</span></div><label class="check-pill"><input type="checkbox" data-setting="notifyOnFailure" ${notifyOnFailure ? 'checked' : ''}><span>Enabled</span></label></div>
             <div class="settings-row"><div class="settings-row-copy"><strong>History</strong><span>The last 50 finished jobs are remembered on this PC. Clear finished in the job queue removes them.</span></div><span class="settings-value">${state.history.length} saved</span></div>
           </div>
@@ -2621,7 +2593,7 @@ function renderSettings() {
         <div class="panel-head"><div><h2>Sound and motion</h2><p>Paper, pen, and stamp effects as you work.</p></div></div>
         <div class="panel-body">
           <div class="settings-block">
-            <div class="settings-row"><div class="settings-row-copy"><strong>Sound effects</strong><span>Page turns, stamps, and a bell when a job finishes. Always silent while you record dictation.</span></div><select class="settings-select" data-setting="soundLevel" aria-label="Sound effects">${selectOptions([{ value: 'off', label: 'Off' }, { value: 'quiet', label: 'Quiet' }, { value: 'normal', label: 'Normal' }, { value: 'loud', label: 'Loud' }], state.settings?.soundLevel)}</select></div>
+            <div class="settings-row"><div class="settings-row-copy"><strong>Sound effects</strong><span>Page turns, stamps, and a bell when a job finishes. Always silent while you record dictation.</span></div><select class="select settings-select" data-setting="soundLevel" aria-label="Sound effects">${selectOptions([{ value: 'off', label: 'Off' }, { value: 'quiet', label: 'Quiet' }, { value: 'normal', label: 'Normal' }, { value: 'loud', label: 'Loud' }], state.settings?.soundLevel)}</select></div>
             <div class="settings-row"><div class="settings-row-copy"><strong>Animations</strong><span>Follows Animation effects in Windows Settings under Accessibility, Visual effects.</span></div><span class="settings-value">${reducedMotion.matches ? 'Reduced' : 'On'}</span></div>
           </div>
         </div>
@@ -2727,6 +2699,11 @@ function renderSettings() {
   </div>`;
 }
 
+// "ffmpeg version 9.0.2-essentials_build-www.gyan.dev" -> "9.0.2"
+function shortVersion(text) {
+  return String(text || '').match(/\d+(?:\.\d+)+/)?.[0] || '';
+}
+
 function updateEngineStatus() {
   if (!state.status) return;
   const tools = state.status.tools || {};
@@ -2734,8 +2711,7 @@ function updateEngineStatus() {
   const engineCard = document.getElementById('engine-card');
   engineCard.classList.toggle('degraded', !allReady);
   document.getElementById('engine-title').textContent = allReady ? 'All tools ready' : 'Setup needed';
-  const ffmpegVersion = String(tools.ffmpeg?.version || '').replace(/^ffmpeg version\s*/i, '').split(' ')[0];
-  document.getElementById('engine-subtitle').textContent = allReady ? `FFmpeg ${ffmpegVersion || ''} / Whisper local` : 'Open settings to review';
+  document.getElementById('engine-subtitle').textContent = allReady ? `FFmpeg ${shortVersion(tools.ffmpeg?.version)}`.trim() : 'Open settings to review';
   const pip = document.querySelector('[data-view="youtube"] .nav-pip');
   if (pip) pip.classList.toggle('hidden', Boolean(tools.ytDlp?.available));
 }
@@ -3433,16 +3409,9 @@ function refreshStudioCaptionOverlay() {
   overlay.setAttribute('style', studioCaptionOverlayStyle(project));
 }
 
-function refreshStudioCaptionPresetButtons() {
-  const project = state.studio.project;
-  if (!project) return;
-  const active = studioCaptionPresetId(studioCaptionStyle(project));
-  document.querySelectorAll('[data-action="studio-caption-preset"]').forEach((button) => {
-    button.classList.toggle('active', button.dataset.preset === active);
-    button.setAttribute('aria-pressed', String(button.dataset.preset === active));
-  });
-  const label = document.querySelector('.studio-style-block .studio-style-head span');
-  if (label) label.textContent = active === 'custom' ? 'Custom' : 'Updates the preview live';
+function refreshStudioCaptionPreset() {
+  const select = document.querySelector('[data-studio-caption-preset]');
+  if (select && state.studio.project) select.value = studioCaptionPresetId(studioCaptionStyle(state.studio.project));
 }
 
 function updateStudioPreview() {
@@ -3545,6 +3514,22 @@ function updateStudioControl(target) {
     filterStudioSegments(target.value);
     return true;
   }
+  if (target.hasAttribute('data-studio-preview-ratio')) {
+    setStudioPreviewRatio(target.value);
+    return true;
+  }
+  if (target.hasAttribute('data-studio-framing')) {
+    setStudioFraming(target.value);
+    return true;
+  }
+  if (target.hasAttribute('data-studio-creator-preset')) {
+    applyStudioCreatorPreset(target.value);
+    return true;
+  }
+  if (target.hasAttribute('data-studio-caption-preset')) {
+    applyStudioCaptionPreset(target.value);
+    return true;
+  }
   if (target.hasAttribute('data-studio-export-format')) {
     state.options.studio.exportFormat = target.value === 'vtt' ? 'vtt' : 'srt';
     return true;
@@ -3605,7 +3590,6 @@ function updateStudioControl(target) {
       } else {
         project.output.ratios = current;
       }
-      target.closest('.studio-ratio-option')?.classList.toggle('selected', target.checked);
       if (!project.output.ratios.includes(state.studio.previewRatio)) {
         state.studio.previewRatio = project.output.ratios[0];
       }
@@ -3628,7 +3612,7 @@ function updateStudioControl(target) {
     if (field === 'bold' || field === 'uppercase' || field === 'box') project.captionStyle[field] = Boolean(target.checked);
     markStudioDirty();
     refreshStudioCaptionOverlay();
-    refreshStudioCaptionPresetButtons();
+    refreshStudioCaptionPreset();
     return true;
   }
   return false;
@@ -3732,18 +3716,16 @@ async function fetchYouTube() {
 function updateOption(target) {
   const tool = target.dataset.tool;
   const option = target.dataset.option;
+  if (target.dataset.algorithm) {
+    const chosen = new Set(state.options.checksum.algorithms);
+    if (target.checked) chosen.add(target.dataset.algorithm); else chosen.delete(target.dataset.algorithm);
+    state.options.checksum.algorithms = [...chosen];
+    return;
+  }
   if (!tool || !option || !state.options[tool]) return;
-  if (target.type === 'radio') {
-    if (target.checked) state.options[tool][option] = target.value;
-  } else if (target.type === 'checkbox') {
-    if (target.dataset.algorithm) {
-      const set = new Set(state.options.checksum.algorithms);
-      if (target.checked) set.add(target.dataset.algorithm); else set.delete(target.dataset.algorithm);
-      state.options.checksum.algorithms = [...set];
-    } else {
-      state.options[tool][option] = target.checked;
-      if (tool === 'shred' && option === 'acknowledged') render();
-    }
+  if (target.type === 'checkbox') {
+    state.options[tool][option] = target.checked;
+    if (tool === 'shred' && option === 'acknowledged') render();
   } else {
     state.options[tool][option] = target.value;
   }
@@ -3751,7 +3733,7 @@ function updateOption(target) {
 
 function handleViewChange(event) {
   if (state.legalGateOpen) return;
-  const target = event.target.closest('[data-option], [data-algorithm], [data-studio-output], [data-studio-style], [data-studio-language], [data-studio-export-format], [data-setting]');
+  const target = event.target.closest('[data-option], [data-algorithm], [data-studio-output], [data-studio-style], [data-studio-language], [data-studio-export-format], [data-studio-preview-ratio], [data-studio-framing], [data-studio-creator-preset], [data-studio-caption-preset], [data-setting]');
   if (!target) return;
   if (target.dataset.setting) {
     updateSetting(target);
@@ -3803,6 +3785,8 @@ function syncEncryptorFiles() {
 
 function handleViewInput(event) {
   if (state.legalGateOpen) return;
+  // Menus and tick boxes are handled once, by their change event.
+  if (event.target.matches('select, input[type="checkbox"]')) return;
   const studioTarget = event.target.closest('[data-studio-search], [data-studio-segment], [data-studio-clip-label], [data-studio-output], [data-studio-style], [data-studio-language], [data-studio-export-format]');
   if (studioTarget) {
     updateStudioControl(studioTarget);
@@ -3840,17 +3824,12 @@ function renderSmartDropPicker() {
   content.innerHTML = `<div class="smart-drop-head">
       <span class="eyebrow">Smart drop</span>
       <h2 id="smart-drop-title">Choose what to do with these files</h2>
-      <p>${picker.paths.length} ${dropCategoryLabel(picker.category).toLowerCase()} detected. Compatible tools are listed first. Nothing is added until you confirm.</p>
+      <p>${picker.paths.length} ${dropCategoryLabel(picker.category).toLowerCase()} detected. Pick a tool for them. Nothing is added until you confirm.</p>
     </div>
     <div class="smart-drop-files">${picker.names.slice(0, 6).map((name) => `<span title="${escapeHtml(name)}">${icon('file')}${escapeHtml(name)}</span>`).join('')}${picker.names.length > 6 ? `<span>+${picker.names.length - 6} more</span>` : ''}${totalSize ? `<b>${formatBytes(totalSize)}</b>` : ''}</div>
-    <div class="smart-drop-tools" role="radiogroup" aria-label="Compatible tools">
-      ${picker.suggestions.map((suggestion, index) => `<label class="smart-drop-tool ${picker.selected === suggestion.tool ? 'selected' : ''}">
-        <input type="radio" name="smart-drop-tool" value="${escapeHtml(suggestion.tool)}" ${picker.selected === suggestion.tool ? 'checked' : ''}>
-        <span class="smart-drop-tool-icon" style="--icon-color:${TOOL_COLORS[suggestion.tool] || 'var(--muted)'}">${icon(TOOL_ICONS[suggestion.tool] || 'file')}</span>
-        <span class="smart-drop-tool-copy"><strong>${escapeHtml(recipeToolLabel(suggestion.tool))}</strong><span>${escapeHtml(suggestion.reason || '')}</span></span>
-        ${suggestion.recommended || index === 0 ? '<span class="smart-drop-recommended">Suggested</span>' : ''}
-      </label>`).join('')}
-    </div>
+    <div class="field"><label>Tool</label><select class="select" data-smart-drop-tool>
+      ${[['Suggested', picker.suggestions.slice(0, 1)], ['Also works', picker.suggestions.slice(1)]].filter(([, tools]) => tools.length).map(([label, tools]) => `<optgroup label="${label}">${selectOptions(tools.map((suggestion) => ({ value: suggestion.tool, label: recipeToolLabel(suggestion.tool), hint: suggestion.reason })), picker.selected)}</optgroup>`).join('')}
+    </select></div>
     <div class="smart-drop-actions"><button class="ghost-button" data-action="smart-drop-cancel">Cancel</button><button class="primary-button" data-action="smart-drop-confirm">${icon('plus')} Add to ${escapeHtml(recipeToolLabel(picker.selected))}</button></div>`;
   overlay.hidden = false;
 }
@@ -4245,13 +4224,11 @@ function renderQueue(dropRemoved = false) {
 
   const meta = document.getElementById('queue-header-meta');
   if (meta) meta.textContent = counts.total === 0 ? 'No jobs yet' : `${counts.active} active · ${counts.finished} finished`;
-  const allCount = document.getElementById('queue-count-all');
-  const activeCount = document.getElementById('queue-count-active');
-  const finishedCount = document.getElementById('queue-count-finished');
-  if (allCount) allCount.textContent = String(counts.total);
-  if (activeCount) activeCount.textContent = String(counts.active);
-  if (finishedCount) finishedCount.textContent = String(counts.finished);
-  document.querySelectorAll('[data-queue-filter]').forEach((button) => button.classList.toggle('active', button.dataset.queueFilter === state.queueFilter));
+  const filterLabels = { all: `All jobs (${counts.total})`, active: `Active (${counts.active})`, finished: `Finished (${counts.finished})` };
+  for (const option of document.getElementById('queue-filter')?.options || []) {
+    // Only touch what changed, so an open menu stays still while jobs report progress.
+    if (option.textContent !== filterLabels[option.value]) option.textContent = filterLabels[option.value];
+  }
   const clearButton = document.getElementById('clear-finished');
   if (clearButton) clearButton.disabled = counts.finished === 0;
 
@@ -4830,10 +4807,6 @@ function handleAction(actionTarget, event) {
     case 'studio-remove-clip': removeStudioClip(actionTarget.dataset.id); break;
     case 'studio-move-clip': moveStudioClip(actionTarget.dataset.id, Number(actionTarget.dataset.dir)); break;
     case 'studio-preview-clip': previewStudioClip(actionTarget.dataset.id); break;
-    case 'studio-preview-ratio': setStudioPreviewRatio(actionTarget.dataset.ratio); break;
-    case 'studio-framing': setStudioFraming(actionTarget.dataset.framing); break;
-    case 'studio-creator-preset': applyStudioCreatorPreset(actionTarget.dataset.preset); break;
-    case 'studio-caption-preset': applyStudioCaptionPreset(actionTarget.dataset.preset); break;
     case 'studio-render-clips': renderStudioClips(); break;
     case 'studio-inspector-tab': setStudioInspectorTab(actionTarget.dataset.tab); break;
     case 'recipe-apply': applyRecipe(actionTarget.dataset.id); break;
@@ -4976,14 +4949,28 @@ function bindWindowControls() {
   api.getWindowState().then(applyWindowState).catch(() => {});
 }
 
-// The chosen option gets a highlighter swipe. The change may have re-rendered the view,
-// so look up the control that replaced the one that was clicked.
-function markPicked(control) {
-  if (!control.checked) return;
-  const identity = (input) => JSON.stringify([input.type, input.name, input.value, { ...input.dataset }]);
+// Picking an option can re-render the view, which swaps the control for a fresh copy. Finds that copy.
+function liveControl(control) {
+  if (control.isConnected) return control;
+  const identity = (element) => JSON.stringify([element.type, { ...element.dataset }]);
   const wanted = identity(control);
-  const live = control.isConnected ? control : [...document.querySelectorAll('input:checked')].find((input) => identity(input) === wanted);
-  playAnimation(live?.closest('label'), 'picked');
+  return [...document.querySelectorAll(control.tagName)].find((element) => identity(element) === wanted);
+}
+
+// After such a re-render the keyboard stays where it was and an open tick menu stays open.
+// A freshly ticked option gets a highlighter swipe.
+function settlePick(control) {
+  const live = liveControl(control);
+  if (!live) return;
+  if (live !== control) {
+    const menu = live.closest('.select-menu');
+    if (menu) {
+      menu.classList.add('reopened');
+      menu.showPopover({ source: document.querySelector(`[popovertarget="${menu.id}"]`) });
+    }
+    live.focus({ preventScroll: true });
+  }
+  if (live.checked) playAnimation(live.closest('label'), 'picked');
 }
 
 function bindFeedback() {
@@ -4993,9 +4980,9 @@ function bindFeedback() {
     if (event.target.closest('button:not(.win-btn), a[href], .dropzone, .update-dropzone')) playSound('tap');
   }, true);
   document.addEventListener('change', (event) => {
-    if (!event.target.matches('input[type="checkbox"], input[type="radio"], select')) return;
+    if (!event.target.matches('input[type="checkbox"], select')) return;
     playSound('pick');
-    markPicked(event.target);
+    settlePick(event.target);
   });
 }
 
@@ -5110,17 +5097,17 @@ function bindEvents() {
   const smartDropOverlay = document.getElementById('smart-drop-overlay');
   smartDropOverlay.addEventListener('click', (event) => { if (event.target === smartDropOverlay) closeSmartDropPicker(); });
   smartDropOverlay.addEventListener('change', (event) => {
-    const choice = event.target.closest('input[name="smart-drop-tool"]');
+    const choice = event.target.closest('[data-smart-drop-tool]');
     if (!choice || !state.dropPicker) return;
     state.dropPicker.selected = choice.value;
     renderSmartDropPicker();
   });
   window.addEventListener('resize', () => { if (state.recipesPopoverOpen) positionRecipesPopover(); });
   queueOverlay.addEventListener('click', closeQueue);
-  document.querySelectorAll('[data-queue-filter]').forEach((button) => button.addEventListener('click', () => {
-    state.queueFilter = button.dataset.queueFilter;
+  document.getElementById('queue-filter').addEventListener('change', (event) => {
+    state.queueFilter = event.target.value;
     renderQueue();
-  }));
+  });
   document.getElementById('clear-finished').addEventListener('click', clearFinishedJobs);
   document.addEventListener('keydown', (event) => {
     if (state.legalGateOpen) return;
@@ -5137,6 +5124,7 @@ function bindEvents() {
       if (event.key === 'Escape') { event.preventDefault(); closeCommandPalette(); return; }
     }
     if (event.key !== 'Escape') return;
+    if (document.querySelector('select:open, .select-menu:popover-open')) return; // Escape closes the open menu first
     if (state.command.open) closeCommandPalette();
     else if (state.dropPicker) closeSmartDropPicker();
     else if (state.recipesPopoverOpen) closeRecipesPopover();

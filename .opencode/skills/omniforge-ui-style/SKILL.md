@@ -37,8 +37,11 @@ the nearest existing view in `src/renderer/app.js` before editing.
   `src/renderer/fonts/` with their OFL licences; never load fonts from a CDN.
 - Minimum text size is 10.5px; body text is 14px. Do not add smaller sizes.
 - Fields are written lines (`ink/rule.svg` underneath, `rule-bold.svg` on
-  focus), not boxes. Segmented choices and tabs underline the chosen option
-  with the pen stroke. The open sidebar page gets the same underline.
+  focus), not boxes. The open sidebar page is underlined with the pen stroke.
+- Every choice is a drop-down: `<select class="select">` for one option,
+  `tickDropdown()` when several can be ticked. Do not add radio buttons,
+  segmented switches, chips, or option cards. A lone on/off setting is a
+  `.check-pill`.
 - Primary actions are a full ink wash (`.primary-button`); secondary actions
   are an ink outline that washes in from the left on hover.
 - Status pills and small badges are rubber stamps: Courier Prime capitals in a
@@ -118,7 +121,8 @@ return `<div class="tool-layout">
 | Primary action + note | `renderStartBar(tool, label, note, disabled)` |
 | File input | `dropzone` markup via `renderDropzone(tool, heading, subheading)` |
 | Selected files | `renderFileList(tool)` |
-| Select with labels/hints | `selectOptions(items, selected)` |
+| Menu with one choice | `<select class="select">` filled by `selectOptions(items, selected)`; items take a `hint` |
+| Menu with several choices | `tickDropdown({ id, label, items, empty })` |
 | Quality choice | `qualityPicker(tool, selected)` |
 | Right-hand explainer | `GUIDES[tool]` + `renderGuide(tool)` |
 | Empty state | `.empty-state` with a muted tool icon |
